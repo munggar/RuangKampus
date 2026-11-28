@@ -61,7 +61,7 @@ function ReservationCard({ item, showCancel = false, onUpdated }: { item: Reserv
         </div>
         {currentItem.room?.photo_url ? <RoomPhoto photoUrl={currentItem.room.photo_url} roomName={currentItem.room.room_name} className="reservation-card__image" /> : null}
         <strong>{currentItem.room?.room_name || "Ruangan"}</strong>
-        <span className="muted">{cleanLocationLabel(currentItem.room?.building) || ""}</span>
+        {cleanLocationLabel(currentItem.room?.building) ? <span className="muted">{cleanLocationLabel(currentItem.room?.building)}</span> : null}
         <div className="reservation-card__meta">
           <span><CalendarDays size={15} />{formatDate(currentItem.reservation_date)}</span>
           <span><Clock3 size={15} />{formatTime(currentItem.start_time)}–{formatTime(currentItem.end_time)}</span>
@@ -196,7 +196,7 @@ export function StudentDashboardPage() {
             <div className="next-session-card__top"><span>SESI ANDA</span><StatusBadge status={upcoming.status} /></div>
             {upcoming.room?.photo_url ? <RoomPhoto photoUrl={upcoming.room.photo_url} roomName={upcoming.room.room_name} className="next-session-card__image" /> : null}
             <h2>{upcoming.room?.room_name || "Ruangan"}</h2>
-            <p>{cleanLocationLabel(upcoming.room?.building) || ""}</p>
+            {cleanLocationLabel(upcoming.room?.building) ? <p>{cleanLocationLabel(upcoming.room?.building)}</p> : null}
             <div className="next-session-card__details">
               <span>{formatDate(upcoming.reservation_date)}<b>{formatTime(upcoming.start_time)}–{formatTime(upcoming.end_time)}</b></span>
               <span>{upcoming.purpose}<b>{upcoming.participant_count} peserta</b></span>
@@ -303,7 +303,7 @@ export function RoomDirectoryPage({ role }: { role: AppRole }) {
           <div className="room-card__body">
             <div className="room-card__top"><StatusBadge status={room.room_status} /><span><Users size={14} />{room.capacity} orang{room.capacity_estimate ? " · estimasi " + room.capacity_estimate : ""}</span></div>
             <Link className="room-card__title" to={(role === "Student" ? "/student/rooms/" : "/admin/rooms/") + room.id}>{room.room_name}</Link>
-            <p>{[cleanLocationLabel(room.faculty), cleanLocationLabel(room.building), cleanLocationLabel(room.floor) ? "Lantai " + cleanLocationLabel(room.floor) : null, cleanLocationLabel(room.location_description)].filter(Boolean).join(" · ")}</p>
+            {[cleanLocationLabel(room.faculty), cleanLocationLabel(room.building), cleanLocationLabel(room.floor) ? "Lantai " + cleanLocationLabel(room.floor) : null, cleanLocationLabel(room.location_description)].filter(Boolean).length ? <p>{[cleanLocationLabel(room.faculty), cleanLocationLabel(room.building), cleanLocationLabel(room.floor) ? "Lantai " + cleanLocationLabel(room.floor) : null, cleanLocationLabel(room.location_description)].filter(Boolean).join(" · ")}</p> : null}
             <div className="chip-list">{room.facilities.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
             {role === "Student" ? <Link className="button button--secondary button--wide" to={"/student/rooms/" + room.id}>Lihat detail</Link> : <Link className="button button--secondary button--wide" to={"/admin/rooms/" + room.id + "/edit"}>Edit ruangan</Link>}
           </div>
@@ -450,8 +450,8 @@ export function BookingPage() {
           date,
           durationMinutes: String(Math.round((new Date("1970-01-01T" + end).getTime() - new Date("1970-01-01T" + start).getTime()) / 60000)),
           participantCount: participants,
-          faculty: room.faculty || "",
-          building: room.building,
+          faculty: cleanLocationLabel(room.faculty) || "",
+          building: cleanLocationLabel(room.building) || "",
         }).toString()}><CalendarDays size={16} />Cari waktu atau ruang alternatif</Link> : null}
         {error ? <Notice tone="error" floating>{error}</Notice> : null}
         <Button type="submit" disabled={!availability?.available || !purpose.trim() || submitting} className="button--wide">Tinjau dan kirim permohonan <ArrowRight size={17} /></Button>
