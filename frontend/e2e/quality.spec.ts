@@ -60,26 +60,55 @@ test("visual materials: glass stays on the control layer while operational data 
   await waitForPageReady(page);
 
   const materials = await page.evaluate(() => {
-    const root = getComputedStyle(document.documentElement);
     const topbar = document.querySelector<HTMLElement>(".topbar");
     const toolbar = document.querySelector<HTMLElement>(".list-toolbar");
     const roomCard = document.querySelector<HTMLElement>(".room-card");
-    const getStyle = (element: HTMLElement | null) => element ? getComputedStyle(element) : null;
-    const topbarStyle = getStyle(topbar);
-    const toolbarStyle = getStyle(toolbar);
-    const cardStyle = getStyle(roomCard);
+    const topbarStyle = topbar ? getComputedStyle(topbar) : null;
+    const toolbarStyle = toolbar ? getComputedStyle(toolbar) : null;
+    const cardStyle = roomCard ? getComputedStyle(roomCard) : null;
     return {
-      glassBlur: topbarStyle?.backdropFilter || "",
-      toolbarBlur: toolbarStyle?.backdropFilter || "",
+      reducedTransparency: window.matchMedia("(prefers-reduced-transparency: reduce)").matches,
+      supportsBackdrop: CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)"),
+      glassBlur: topbarStyle?.backdropFilter || "none",
+      toolbarBlur: toolbarStyle?.backdropFilter || "none",
       cardBackground: cardStyle?.backgroundColor || "",
       cardBackdrop: cardStyle?.backdropFilter || "none",
     };
   });
 
-  expect(materials.glassBlur).toContain("blur");
-  expect(materials.toolbarBlur).toContain("blur");
+  const shouldUseGlass = materials.supportsBackdrop && !materials.reducedTransparency;
+  if (shouldUseGlass) {
+    expect(materials.glassBlur).toContain("blur");
+    expect(materials.toolbarBlur).toContain("blur");
+  } else {
+    expect(materials.glassBlur).toBe("none");
+    expect(materials.toolbarBlur).toBe("none");
+  }
   expect(materials.cardBackground).not.toBe("transparent");
   expect(materials.cardBackdrop).toBe("none");
+});
+
+test("brand and search controls adapt to dark mode without overlapping field content", async ({ page }) => {
+  await installMockApi(page, "Student");
+  await page.addInitScript(() => window.localStorage.setItem("rk-theme", "dark"));
+  await page.goto("/student/rooms");
+  await waitForPageReady(page);
+
+  const visual = await page.evaluate(() => {
+    const wordmark = document.querySelector<HTMLElement>(".brand-link .brand-lockup__words b");
+    const searchInput = document.querySelector<HTMLInputElement>(".input-with-icon input");
+    const searchIcon = document.querySelector<SVGElement>(".input-with-icon > svg");
+    return {
+      wordmarkColor: wordmark ? getComputedStyle(wordmark).color : "",
+      searchPaddingLeft: searchInput ? Number.parseFloat(getComputedStyle(searchInput).paddingLeft) : 0,
+      searchIconWidth: searchIcon ? Number.parseFloat(getComputedStyle(searchIcon).width) : 0,
+      searchPlaceholderOverflow: searchInput ? getComputedStyle(searchInput).textOverflow : "",
+    };
+  });
+  expect(visual.wordmarkColor).toBe("rgb(242, 245, 248)");
+  expect(visual.searchPaddingLeft).toBeGreaterThanOrEqual(46);
+  expect(visual.searchIconWidth).toBeGreaterThanOrEqual(19);
+  expect(visual.searchPlaceholderOverflow).toBe("ellipsis");
 });
 
 test("keyboard: skip link, main landmark, account dropdown and Escape handling", async ({ page }) => {
