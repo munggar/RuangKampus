@@ -776,8 +776,8 @@ export function AdminRoomEditorPage() {
     let active = true;
     roomApi.get(roomId).then((room) => {
       if (!active) return;
-      setName(room.room_name); setCode(room.room_code || ""); setBuilding(room.building);
-      setFaculty(room.faculty || ""); setFloor(room.floor || ""); setLocationDescription(room.location_description || "");
+      setName(room.room_name); setCode(room.room_code || ""); setBuilding(cleanLocationLabel(room.building) || "");
+      setFaculty(cleanLocationLabel(room.faculty) || ""); setFloor(cleanLocationLabel(room.floor) || ""); setLocationDescription(cleanLocationLabel(room.location_description) || "");
       setCapacity(String(room.capacity)); setDescription(room.description || "");
       setFacilities(room.facilities.join(", ")); setPhotoUrl(room.photo_url || ""); setStatus(room.room_status);
       const configured = Object.keys(room.operating_hours || {}).filter((day) => Array.isArray(room.operating_hours[day]) && room.operating_hours[day].length);
