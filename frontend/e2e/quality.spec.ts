@@ -106,11 +106,31 @@ test("brand and search controls adapt to dark mode without overlapping field con
     };
   });
   expect(visual.wordmarkColor).toBe("rgb(242, 245, 248)");
+  const tagline = await page.locator(".brand-link .brand-lockup__words small").evaluate((element) => getComputedStyle(element).color);
+  expect(tagline).toBe("rgb(242, 245, 248)");
   expect(visual.searchPaddingLeft).toBeGreaterThanOrEqual(46);
   expect(visual.searchIconWidth).toBeGreaterThanOrEqual(19);
   expect(visual.searchPlaceholderOverflow).toBe("ellipsis");
 });
  
+test("availability results suppress all unavailable location placeholders", async ({ page }) => {
+  await installMockApi(page, "Student", {
+    roomOverrides: {
+      building: "Belum Ditentukan",
+      faculty: "Belum Ditentukan",
+      floor: "Belum Ditentukan",
+      location_description: "Belum Ditentukan",
+    },
+  });
+  await page.goto("/student/availability");
+  await waitForPageReady(page);
+  await page.getByRole("button", { name: "Cari ruangan tersedia" }).click();
+  const resultCard = page.locator(".availability-result-card");
+  await expect(resultCard).toBeVisible();
+  await expect(resultCard).not.toContainText("Belum Ditentukan");
+  await expect(resultCard.locator("p")).toHaveCount(0);
+});
+
 test("search icon and placeholder keep separate space on a narrow mobile viewport", async ({ page }) => {
   await installMockApi(page, "Student");
   await page.setViewportSize({ width: 360, height: 800 });
@@ -157,6 +177,11 @@ test("missing room location placeholders are not rendered in room details", asyn
   await expect(page.getByText("Belum Ditentukan", { exact: true })).toHaveCount(0);
   await expect(page.locator(".room-fact").filter({ hasText: "Lokasi" })).toHaveCount(0);
   await expect(page.locator(".room-fact").filter({ hasText: "Fakultas" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Ajukan reservasi" }).click();
+  await expect(page.locator(".selected-room")).toBeVisible();
+  await expect(page.locator(".selected-room")).not.toContainText("Belum Ditentukan");
+  await expect(page.locator(".booking-summary")).not.toContainText("Belum Ditentukan");
 });
 
 test("keyboard: skip link, main landmark, account dropdown and Escape handling", async ({ page }) => {
