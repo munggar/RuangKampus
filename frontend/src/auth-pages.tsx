@@ -114,7 +114,7 @@ export function ForgotPasswordPage() {
     } finally { setBusy(false); }
   }
 
-  return <main className="auth-layout">
+  return <main className="auth-layout auth-layout--recovery">
     <LanguageSwitch className="auth-language-switch" />
     <BrandHero />
     <section className="auth-panel"><div className="auth-panel__inner">

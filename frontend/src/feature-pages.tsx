@@ -75,7 +75,7 @@ function AssistantRoomResultCard({
         </span>
         {room.room_code ? <small>{room.room_code}</small> : null}
       </div>
-      <h3>{room.room_name}</h3>
+      <h3 data-no-translate>{room.room_name}</h3>
       <p>{roomLocation(room) || room.building}</p>
       <div className="assistant-room-card__facts">
         <span><Users size={14} />{room.capacity} orang</span>
@@ -102,7 +102,7 @@ function AlternativeCard({ slot }: { slot: AlternativeSlot }) {
       <span className="status-badge status-badge--active"><CheckCircle2 size={13} />Tersedia saat dicek</span>
       <span className="muted small">{slot.duration_minutes} menit</span>
     </div>
-    <h3>{slot.room.room_name}</h3>
+    <h3 data-no-translate>{slot.room.room_name}</h3>
     <p className="muted">{roomLocation(slot.room) || slot.room.building}</p>
     <div className="recommendation-card__facts">
       <span><CalendarDays size={15} />{formatDate(slot.date)}</span>
@@ -440,7 +440,7 @@ export function RoomAssistantPage() {
           <span className="assistant-message__avatar">{turn.sender === "assistant" ? <Sparkles size={16} /> : <Users size={16} />}</span>
           <div className="assistant-message__body">
             {turn.sender === "assistant" ? <small className="assistant-message__name">{turn.assistantName || "RUKKA AI"}</small> : null}
-            <p>{turn.message}</p>
+            <p data-no-translate>{turn.message}</p>
             {turn.sender === "assistant" && turn.engine ? (
               <small className={"assistant-message__engine assistant-message__engine--" + turn.engine.toLowerCase()}>
                 {turn.engine === "HYBRID"

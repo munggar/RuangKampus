@@ -3,7 +3,7 @@ import {
   IconBell as Bell, IconBuilding as Building2, IconCalendar as CalendarDays,
   IconCalendarCheck as CalendarCheck, IconClock as Clock3, IconChevronDown as ChevronDown,
   IconClipboardList as ClipboardList, IconFileSpreadsheet as FileSpreadsheet,
-  IconLayoutDashboard as LayoutDashboard, IconLogout as LogOut, IconMoon as Moon,
+  IconLayoutDashboard as LayoutDashboard, IconLogout as LogOut, IconMoon as Moon, IconDots as Dots,
   IconSparkles as Sparkles, IconSun as Sun, IconUserCircle as UserRound,
 } from "@tabler/icons-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -99,12 +99,21 @@ function pageLabel(path: string, role: AppRole) {
 }
 function Navigation({ items, mobile = false }: { items: NavigationItem[]; mobile?: boolean }) {
   const isStaff = items.some((item) => item.path === "/admin/dashboard");
-  const visibleItems = mobile && isStaff ? [
-    ...items,
+  const [moreOpen, setMoreOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => { setMoreOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMoreOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [moreOpen]);
+  const secondaryItems: NavigationItem[] = [
     { label: "Jadwal & pemeliharaan", shortLabel: "Jadwal", path: "/admin/schedules", icon: CalendarDays },
     { label: "Impor data kampus", shortLabel: "Impor", path: "/admin/data-imports", icon: FileSpreadsheet },
-  ] : items;
-  return <nav className={mobile ? "mobile-nav__items" : "sidebar-nav"} aria-label={mobile ? "Navigasi mobile" : "Navigasi utama"} data-item-count={visibleItems.length}>
+  ];
+  const visibleItems = mobile && isStaff ? items : items;
+  return <nav className={mobile ? "mobile-nav__items" : "sidebar-nav"} aria-label={mobile ? "Navigasi mobile" : "Navigasi utama"} data-item-count={visibleItems.length + (mobile && isStaff ? 1 : 0)}>
     {visibleItems.map((item) => {
       const Icon = item.icon;
       return <NavLink key={item.path} to={item.path} end={item.path.endsWith("/dashboard")}
@@ -113,6 +122,14 @@ function Navigation({ items, mobile = false }: { items: NavigationItem[]; mobile
         <span className="nav-link__label">{mobile ? item.shortLabel : item.label}</span>
       </NavLink>;
     })}
+    {mobile && isStaff ? <div className="mobile-nav__more">
+      <button type="button" className={"nav-link" + (moreOpen ? " is-active" : "")} aria-expanded={moreOpen} aria-controls="staff-mobile-more-menu" onClick={() => setMoreOpen((open) => !open)}>
+        <span className="nav-link__icon"><Dots size={19} strokeWidth={1.8} /></span><span className="nav-link__label">Lainnya</span>
+      </button>
+      {moreOpen ? <div className="mobile-nav__more-menu" id="staff-mobile-more-menu" role="menu">
+        {secondaryItems.map((item) => { const Icon = item.icon; return <NavLink key={item.path} to={item.path} role="menuitem" className="mobile-nav__more-link"><Icon size={17} /><span>{item.label}</span></NavLink>; })}
+      </div> : null}
+    </div> : null}
   </nav>;
 }
 

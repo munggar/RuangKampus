@@ -14,7 +14,7 @@ import {
 import { useAuth } from "./auth";
 import type { AppNotification, AppRole, AuthUser, AvailabilityResult, DashboardSummary, Reservation, Room } from "./types";
 import { PageTitle } from "./layout";
-import { Button, cleanLocationLabel, ConfirmModal, EmptyState, Field, initialsFromName, Loading, Modal, Notice, PageSection, RoomGridSkeleton, StatusBadge, useToast } from "./ui";
+import { Button, cleanLocationLabel, ConfirmModal, EmptyState, Field, initialsFromName, ListSkeleton, Loading, Modal, Notice, PageSection, Pagination, RoomGridSkeleton, StatusBadge, useToast } from "./ui";
 
 function usePageError() {
   const [error, setError] = useState("");
@@ -222,12 +222,13 @@ export function RoomDirectoryPage({ role }: { role: AppRole }) {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [meta, setMeta] = useState<{ total: number } | undefined>();
+  const [meta, setMeta] = useState<{ total: number; total_pages: number } | undefined>();
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    const params = new URLSearchParams({ page: "1", limit: "100", sortBy: "room_name", sortOrder: "asc" });
+    const params = new URLSearchParams({ page: String(page), limit: "20", sortBy: "room_name", sortOrder: "asc" });
     if (applied.search) params.set("search", applied.search);
     if (applied.faculty) params.set("faculty", applied.faculty);
     if (applied.building) params.set("building", applied.building);
@@ -236,24 +237,26 @@ export function RoomDirectoryPage({ role }: { role: AppRole }) {
     if (applied.facility) params.append("facilities", applied.facility);
     roomApi.list(params).then((result) => {
       if (!active) return;
-      setRooms(result.items); setMeta(result.meta ? { total: result.meta.total } : undefined);
+      setRooms(result.items); setMeta(result.meta ? { total: result.meta.total, total_pages: result.meta.total_pages } : undefined);
     }).catch((cause) => {
       if (active) setError(cause instanceof Error ? cause.message : "Daftar ruangan belum dapat dimuat.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [applied]);
+  }, [applied, page]);
 
   function applyFilters(event: FormEvent) {
     event.preventDefault();
+    setPage(1);
     setApplied({ search: search.trim(), faculty: faculty.trim(), building: building.trim(),
       location: location.trim(), capacity, facility: facility.trim() });
   }
   function resetFilters() {
-    setSearch(""); setFaculty(""); setBuilding(""); setLocation(""); setCapacity(""); setFacility("");
+    setPage(1); setSearch(""); setFaculty(""); setBuilding(""); setLocation(""); setCapacity(""); setFacility("");
     setApplied({ search: "", faculty: "", building: "", location: "", capacity: "", facility: "" });
   }
 
   function removeAppliedFilter(key: string) {
+    setPage(1);
     setApplied((current) => ({ ...current, [key]: "" }));
     if (key === "search") setSearch("");
     if (key === "faculty") setFaculty("");
@@ -306,6 +309,7 @@ export function RoomDirectoryPage({ role }: { role: AppRole }) {
         </article>)}
       </div>
     ) : <EmptyState title="Tidak ada ruangan yang cocok" description="Coba ubah kata kunci, fakultas, gedung, kapasitas, atau fasilitas pencarian." action={Object.values(applied).some(Boolean) ? <Button variant="secondary" onClick={resetFilters}>Hapus semua filter</Button> : undefined} icon={<Search size={22} />} />}
+    {!loading && rooms.length > 0 && meta ? <Pagination page={page} totalPages={meta.total_pages} onPageChange={setPage} /> : null}
   </div>;
 }
 
@@ -335,7 +339,7 @@ export function RoomDetailPage({ role }: { role: AppRole }) {
     <div className="room-detail">
       <div className="room-detail__main">
         {locationHeading ? <p className="eyebrow">{locationHeading.toUpperCase()}</p> : null}
-        <h1>{room.room_name}</h1>
+        <h1 data-no-translate>{room.room_name}</h1>
         <p className="page-description">{room.description || "Informasi ruangan dikelola oleh administrator kampus."}</p>
         <StatusBadge status={room.room_status} />
         <RoomPhoto photoUrl={room.photo_url} roomName={room.room_name} detail />
@@ -423,7 +427,7 @@ export function BookingPage() {
     <div className="booking-layout">
       <form className="panel stack-form" onSubmit={(event) => { event.preventDefault(); if (availability?.available) setConfirmOpen(true); else void checkAvailability(); }}>
         <h2>Detail kegiatan</h2>
-        <div className="selected-room"><span className="eyebrow">RUANGAN PILIHAN</span><strong>{room.room_name}</strong><span>{[cleanLocationLabel(room.building), room.floor ? "Lantai " + room.floor : null, "Kapasitas " + room.capacity + " orang" + (room.capacity_estimate ? " (estimasi " + room.capacity_estimate + ")" : "")].filter(Boolean).join(" · ")}</span></div>
+        <div className="selected-room"><span className="eyebrow">RUANGAN PILIHAN</span><strong data-no-translate>{room.room_name}</strong><span>{[cleanLocationLabel(room.building), room.floor ? "Lantai " + room.floor : null, "Kapasitas " + room.capacity + " orang" + (room.capacity_estimate ? " (estimasi " + room.capacity_estimate + ")" : "")].filter(Boolean).join(" · ")}</span></div>
         <div className="form-grid">
           <Field label="Tanggal"><input type="date" min={localToday()} value={date} onChange={(e) => { setDate(e.target.value); setAvailability(null); }} required /></Field>
           <Field label="Jumlah peserta"><input type="number" min="1" max={room.capacity} value={participants} onChange={(e) => { setParticipants(e.target.value); setAvailability(null); }} required /></Field>
@@ -451,7 +455,7 @@ export function BookingPage() {
       </form>
       <aside className="panel booking-summary">
         <h2>Ringkasan pilihan</h2>
-        <strong>{room.room_name}</strong>
+        <strong data-no-translate>{room.room_name}</strong>
         <span>{cleanLocationLabel(room.building) || cleanLocationLabel(room.location_description) || (room.floor ? "Lantai " + room.floor : "")}</span>
         <div className="summary-line"><span>Tanggal</span><b>{date ? formatDate(date) : "—"}</b></div>
         <div className="summary-line"><span>Waktu</span><b>{start && end ? start + "–" + end + " WIB" : "—"}</b></div>
@@ -466,37 +470,40 @@ export function BookingPage() {
 export function StudentReservationsPage() {
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [items, setItems] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
 
   useEffect(() => {
     let active = true; setLoading(true); setError("");
-    const params = new URLSearchParams({ page: "1", limit: "100" });
+    const params = new URLSearchParams({ page: String(page), limit: "20" });
     if (status) params.set("status", status);
-    reservationApi.list(params).then((result) => { if (active) setItems(result.items); })
+    if (searchQuery.trim()) params.set("search", searchQuery.trim());
+    reservationApi.list(params).then((result) => { if (active) { setItems(result.items); setTotalPages(result.meta?.total_pages || 0); } })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Riwayat belum dapat dimuat."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [status]);
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter((item) => (item.room?.room_name || "").toLowerCase().includes(term)
-      || item.id.toLowerCase().includes(term) || item.purpose.toLowerCase().includes(term));
-  }, [items, search]);
+  }, [status, searchQuery, page]);
+  useEffect(() => {
+    setPage(1);
+    const timer = window.setTimeout(() => setSearchQuery(search), 250);
+    return () => window.clearTimeout(timer);
+  }, [status, search]);
 
   const tabs = [{ id: "", label: "Semua" }, { id: "PENDING", label: "Menunggu" }, { id: "APPROVED", label: "Disetujui" }, { id: "REJECTED", label: "Ditolak" }, { id: "CANCELLED", label: "Dibatalkan" }, { id: "COMPLETED", label: "Selesai" }];
   return <div className="page-stack">
     <PageTitle eyebrow="YOUR CAMPUS PLANS, IN ONE PLACE" title="Reservasi saya" description="Pantau permohonan, keputusan, dan persiapan sesi kampus Anda." action={<Link className="button button--primary" to="/student/rooms">+ Pesan ruangan</Link>} />
     <div className="panel reservation-filters">
-      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.id || "all"} type="button" className={status === tab.id ? "is-active" : ""} onClick={() => setStatus(tab.id)}>{tab.label}</button>)}</div>
+      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.id || "all"} type="button" className={status === tab.id ? "is-active" : ""} onClick={() => { setPage(1); setStatus(tab.id); }}>{tab.label}</button>)}</div>
       <Field label="Cari reservasi"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari ruang, tujuan, atau ID reservasi" /></Field>
     </div>
     {error ? <Notice tone="error">{error}</Notice> : null}
-    {loading ? <Loading label="Memuat reservasi…" /> : filtered.length ? <div className="card-list">{filtered.map((item) => <ReservationCard key={item.id} item={item} showCancel onUpdated={(updated) => setItems((current) => current.map((entry) => entry.id === updated.id ? updated : entry))} />)}</div>
+    {loading ? <ListSkeleton label="Memuat reservasi…" /> : items.length ? <div className="card-list">{items.map((item) => <ReservationCard key={item.id} item={item} showCancel onUpdated={(updated) => setItems((current) => current.map((entry) => entry.id === updated.id ? updated : entry))} />)}</div>
       : <EmptyState title="Belum ada reservasi" description="Belum ada permohonan yang sesuai dengan filter Anda." action={<Link to="/student/rooms" className="button button--primary">Cari ruangan</Link>} icon={<CalendarCheck size={22} />} />}
+    {!loading && items.length > 0 ? <Pagination page={page} totalPages={totalPages} onPageChange={setPage} /> : null}
   </div>;
 }
 
@@ -569,7 +576,7 @@ export function ReservationDetailPage({ role }: { role: AppRole }) {
           <div><Clock3 size={17} /><span>Waktu<b>{formatTime(item.start_time)}–{formatTime(item.end_time)} WIB</b></span></div>
           <div><Users size={17} /><span>Peserta<b>{item.participant_count} orang</b></span></div>
         </div>
-        <h3>Tujuan kegiatan</h3><p>{item.purpose}</p>
+        <h3>Tujuan kegiatan</h3><p data-no-translate>{item.purpose}</p>
         {item.notes ? <><h3>Catatan</h3><p>{item.notes}</p></> : null}
         <div className="summary-line"><span>ID reservasi</span><b className="mono">{item.id}</b></div>
         <div className="summary-line"><span>Diajukan</span><b>{formatDate(item.submitted_at)}</b></div>
@@ -619,15 +626,17 @@ export function NotificationsPage({ role }: { role: AppRole }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
   const root = role === "Student" ? "/student" : "/admin";
   useEffect(() => {
     let active = true; setLoading(true);
-    notificationApi.list(new URLSearchParams({ page: "1", limit: "100" }))
-      .then((result) => { if (active) setItems(result.items); })
+    notificationApi.list(new URLSearchParams({ page: String(page), limit: "20" }))
+      .then((result) => { if (active) { setItems(result.items); setTotalPages(result.meta?.total_pages || 0); } })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Notifikasi belum dapat dimuat."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [page]);
   async function markRead(id: string) {
     setBusyId(id);
     try {
@@ -642,16 +651,17 @@ export function NotificationsPage({ role }: { role: AppRole }) {
   return <div className="page-stack">
     <PageTitle eyebrow="UPDATES" title="Notifikasi" description="Tetap terhubung dengan informasi terbaru reservasi ruangan." />
     {error ? <Notice tone="error">{error}</Notice> : null}
-    {loading ? <Loading label="Memuat notifikasi…" /> : items.length ? <div className="card-list">
+    {loading ? <ListSkeleton label="Memuat notifikasi…" /> : items.length ? <div className="card-list">
       {items.map((item) => <article className={"notification-card" + (!item.read_at ? " is-unread" : "")} key={item.id}>
         <div className="notification-card__icon"><Bell size={18} /></div>
-        <div className="notification-card__content"><div className="notification-card__heading"><strong>{item.title}</strong><span>{item.notification_type === "RESERVATION_APPROVED" ? formatDateTime(item.created_at) : formatDate(item.created_at)}</span></div><p>{item.message}</p>
+        <div className="notification-card__content"><div className="notification-card__heading"><strong data-no-translate>{item.title}</strong><span>{item.notification_type === "RESERVATION_APPROVED" ? formatDateTime(item.created_at) : formatDate(item.created_at)}</span></div><p data-no-translate>{item.message}</p>
           <small>In-app: {item.delivery_status.replaceAll("_", " ").toLowerCase()} · Email: {item.email_delivery_status.replaceAll("_", " ").toLowerCase()}</small>
         </div>
         {!item.read_at ? <Button variant="secondary" disabled={busyId === item.id} onClick={() => void markRead(item.id)}>Tandai dibaca</Button> : <span className="read-mark"><Check size={15} />Dibaca</span>}
       </article>)}
     </div> : <EmptyState title="Belum ada notifikasi" description="Pembaruan permohonan dan informasi akun akan muncul di sini." icon={<Bell size={22} />} />}
-    <Link className="button button--primary" to={root + (role === "Student" ? "/reservations" : "/reservations")}>Lihat reservasi</Link>
+    {!loading && items.length > 0 ? <Pagination page={page} totalPages={totalPages} onPageChange={setPage} /> : null}
+    <Link className="button button--primary" to={root + "/reservations"}>Lihat reservasi</Link>
   </div>;
 }
 

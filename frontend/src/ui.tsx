@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { IconAlertCircle as AlertCircle, IconAlertTriangle as Warning, IconCircleCheck as Check, IconInfoCircle as Info, IconLoader2 as LoaderCircle, IconX as X } from "@tabler/icons-react";
+import { IconAlertCircle as AlertCircle, IconAlertTriangle as Warning, IconCircleCheck as Check, IconInfoCircle as Info, IconLoader2 as LoaderCircle, IconX as X, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from "@tabler/icons-react";
 import { statusLabel } from "./api";
 import type { ReservationStatus } from "./types";
+import { useLanguage } from "./i18n";
 
 export function cleanLocationLabel(value?: string | null): string | null {
   const normalized = value?.trim();
@@ -155,6 +156,15 @@ export function Loading({ label = "Memuat data…" }: { label?: string }) {
   return <div className="loading-inline"><LoaderCircle className="spinner-icon" size={20} /><span>{label}</span></div>;
 }
 
+export function ListSkeleton({ label, count = 4 }: { label: string; count?: number }) {
+  return <div className="list-skeleton" role="status" aria-label={label}>
+    <span className="sr-only">{label}</span>
+    {Array.from({ length: count }, (_, index) => <div className="list-skeleton__row" key={index} aria-hidden="true">
+      <span className="list-skeleton__icon" /><span className="list-skeleton__copy"><i /><i /><i /></span>
+    </div>)}
+  </div>;
+}
+
 export function RoomGridSkeleton({ label, count = 6 }: { label: string; count?: number }) {
   return <div className="room-grid room-grid--loading" role="status" aria-label={label}>
     <span className="sr-only">{label}</span>
@@ -169,6 +179,17 @@ export function RoomGridSkeleton({ label, count = 6 }: { label: string; count?: 
       </div>
     </article>)}
   </div>;
+}
+
+
+export function Pagination({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (page: number) => void }) {
+  const { language } = useLanguage();
+  if (totalPages <= 1) return null;
+  return <nav className="list-pagination" aria-label={language === "en" ? "Pagination" : "Paginasi"}>
+    <button type="button" className="button button--secondary" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={language === "en" ? "Previous page" : "Halaman sebelumnya"}><ChevronLeft size={16} />{language === "en" ? "Previous" : "Sebelumnya"}</button>
+    <span aria-live="polite">{language === "en" ? `Page ${page} of ${totalPages}` : `Halaman ${page} dari ${totalPages}`}</span>
+    <button type="button" className="button button--secondary" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} aria-label={language === "en" ? "Next page" : "Halaman berikutnya"}>{language === "en" ? "Next" : "Berikutnya"}<ChevronRight size={16} /></button>
+  </nav>;
 }
 
 export function EmptyState({ title, description, action, icon }: { title: string; description: string; action?: ReactNode; icon?: ReactNode }) {

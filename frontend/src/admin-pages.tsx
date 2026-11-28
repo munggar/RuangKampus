@@ -12,7 +12,7 @@ import {
 } from "./api";
 import type { DashboardSummary, Reservation, Room, RoomStatus, RoomUnavailability, Schedule } from "./types";
 import { PageTitle } from "./layout";
-import { Button, cleanLocationLabel, ConfirmModal, EmptyState, Field, Loading, Modal, Notice, PageSection, RoomGridSkeleton, StatusBadge } from "./ui";
+import { Button, cleanLocationLabel, ConfirmModal, EmptyState, Field, ListSkeleton, Loading, Modal, Notice, PageSection, Pagination, RoomGridSkeleton, StatusBadge } from "./ui";
 import { useLanguage } from "./i18n";
 
 function campusTimestamp(date: string, time: string): number {
@@ -378,16 +378,19 @@ export function AdminRequestsPage() {
   const [action, setAction] = useState<"approve" | "reject" | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
   const listRequestId = useRef(0);
   const reload = () => {
     const requestId = ++listRequestId.current;
     setLoading(true); setError("");
-    const params = new URLSearchParams({ page: "1", limit: "100" });
+    const params = new URLSearchParams({ page: String(page), limit: "20" });
     if (status) params.set("status", status);
     if (dateFrom) params.set("dateFrom", dateFrom);
     if (dateTo) params.set("dateTo", dateTo);
+    if (search.trim()) params.set("search", search.trim());
     reservationApi.list(params).then((result) => {
-      if (requestId === listRequestId.current) setItems(result.items);
+      if (requestId === listRequestId.current) { setItems(result.items); setTotalPages(result.meta?.total_pages || 0); }
     })
       .catch((cause) => {
         if (requestId === listRequestId.current) setError(cause instanceof Error ? cause.message : "Permohonan belum dapat dimuat.");
@@ -395,17 +398,9 @@ export function AdminRequestsPage() {
       .finally(() => { if (requestId === listRequestId.current) setLoading(false); });
   };
   useEffect(() => {
-    reload();
-    return () => { listRequestId.current += 1; };
-  }, [status, dateFrom, dateTo]);
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter((item) => (item.applicant?.name || "").toLowerCase().includes(term)
-      || (item.room?.room_name || "").toLowerCase().includes(term)
-      || item.purpose.toLowerCase().includes(term)
-      || item.id.toLowerCase().includes(term));
-  }, [items, search]);
+    const timer = window.setTimeout(reload, 250);
+    return () => { window.clearTimeout(timer); listRequestId.current += 1; };
+  }, [status, dateFrom, dateTo, search, page]);
 
   async function runAction() {
     if (!selected || !action) return;
@@ -424,20 +419,20 @@ export function AdminRequestsPage() {
   return <div className="page-stack">
     <PageTitle eyebrow="RESERVATION REVIEW" title="Permohonan reservasi" description="Tinjau detail pengajuan sebelum menetapkan keputusan." />
     <div className="panel request-filter-panel">
-      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.key || "all"} type="button" className={status === tab.key ? "is-active" : ""} onClick={() => setStatus(tab.key)}>{tab.text}</button>)}</div>
-      <Field label="Cari nama, ruang, atau ID"><span className="input-with-icon"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama mahasiswa atau ruangan" /></span></Field>
+      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.key || "all"} type="button" className={status === tab.key ? "is-active" : ""} onClick={() => { setPage(1); setStatus(tab.key); }}>{tab.text}</button>)}</div>
+      <Field label="Cari nama, ruang, atau ID"><span className="input-with-icon"><Search size={17} /><input value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Cari nama mahasiswa atau ruangan" /></span></Field>
       <Field label="Dari tanggal"><input type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} /></Field>
       <Field label="Sampai tanggal"><input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} /></Field>
-      {status !== "PENDING" || search || dateFrom || dateTo ? <div className="request-filter-reset"><Button variant="secondary" onClick={() => { setStatus("PENDING"); setSearch(""); setDateFrom(""); setDateTo(""); }}>Reset filter</Button></div> : null}
+      {status !== "PENDING" || search || dateFrom || dateTo ? <div className="request-filter-reset"><Button variant="secondary" onClick={() => { setPage(1); setStatus("PENDING"); setSearch(""); setDateFrom(""); setDateTo(""); }}>Reset filter</Button></div> : null}
     </div>
     {error ? <Notice tone="error">{error}</Notice> : null}
-    {loading ? <Loading label="Memuat permohonan…" /> : filtered.length ? <div className="request-list">
-      {filtered.map((item) => <article className="request-card" key={item.id}>
-        <div className="request-card__top"><div><b>{item.applicant?.name || "Mahasiswa"}</b><small>{item.applicant?.email || "Identitas pemohon"}</small></div><StatusBadge status={item.status} /></div>
+    {loading ? <ListSkeleton label="Memuat permohonan…" /> : items.length ? <div className="request-list">
+      {items.map((item) => <article className="request-card" key={item.id}>
+        <div className="request-card__top"><div><b data-no-translate>{item.applicant?.name || "Mahasiswa"}</b><small data-no-translate>{item.applicant?.email || "Identitas pemohon"}</small></div><StatusBadge status={item.status} /></div>
         <small className="mono">RK-{item.id.slice(0, 8).toUpperCase()}</small>
-        <h3>{item.room?.room_name || "Ruangan"}</h3>
+        <h3 data-no-translate>{item.room?.room_name || "Ruangan"}</h3>
         <p>{item.room?.building || "Lokasi kampus"} · {formatDate(item.reservation_date)} · {formatTime(item.start_time)}–{formatTime(item.end_time)} WIB</p>
-        <p className="request-card__purpose">{item.purpose} · {item.participant_count} peserta</p>
+        <p className="request-card__purpose"><span data-no-translate>{item.purpose}</span> · {item.participant_count} peserta</p>
         <div className="request-card__actions">
           <Link className="button button--secondary" to={"/admin/reservations/" + item.id}>Detail</Link>
           {item.status === "PENDING" ? <>
@@ -447,6 +442,7 @@ export function AdminRequestsPage() {
         </div>
       </article>)}
     </div> : <EmptyState title="Tidak ada permohonan yang cocok" description="Ubah filter atau kata kunci pencarian." icon={<ClipboardList size={22} />} />}
+    {!loading && items.length > 0 ? <Pagination page={page} totalPages={totalPages} onPageChange={setPage} /> : null}
     <ConfirmModal open={action === "approve" && !!selected} title="Setujui permohonan?" description="Backend akan memeriksa kembali kapasitas, jam operasional, jadwal, dan benturan reservasi sebelum menyetujui." confirmText="Setujui permohonan" loading={busy} onClose={() => { setAction(null); setSelected(null); }} onConfirm={() => void runAction()} />
     <Modal open={action === "reject" && !!selected} title="Tolak permohonan" description="Alasan penolakan wajib dicatat dan akan terlihat oleh pemohon." onClose={() => { setAction(null); setSelected(null); setReason(""); }} closeDisabled={busy}>
       <Field label="Alasan penolakan"><textarea rows={4} minLength={3} maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Jelaskan alasan penolakan dengan jelas…" /></Field>
@@ -478,21 +474,32 @@ export function AdminRoomsPage() {
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkDeleteConfirmation, setBulkDeleteConfirmation] = useState("");
   const [bulkDeleteError, setBulkDeleteError] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalRooms, setTotalRooms] = useState(0);
+  const roomRequestId = useRef(0);
 
   const reload = () => {
+    const requestId = ++roomRequestId.current;
     setLoading(true); setError(""); setNotice("");
-    const params = new URLSearchParams({ page: "1", limit: "100", sortBy: "room_name", sortOrder: "asc" });
+    const params = new URLSearchParams({ page: String(page), limit: "20", sortBy: "room_name", sortOrder: "asc" });
     if (status) params.set("status", status);
-    roomApi.list(params).then((result) => setRooms(result.items))
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "Data ruangan belum dapat dimuat."))
-      .finally(() => setLoading(false));
+    if (search.trim()) params.set("search", search.trim());
+    roomApi.list(params).then((result) => {
+      if (requestId === roomRequestId.current) {
+        setRooms(result.items); setTotalPages(result.meta?.total_pages || 0); setTotalRooms(result.meta?.total || 0);
+      }
+    })
+      .catch((cause) => { if (requestId === roomRequestId.current) setError(cause instanceof Error ? cause.message : "Data ruangan belum dapat dimuat."); })
+      .finally(() => { if (requestId === roomRequestId.current) setLoading(false); });
   };
-  useEffect(() => { setSelectedIds([]); setBulkStatus(""); reload(); }, [status]);
+  useEffect(() => {
+    setSelectedIds([]); setBulkStatus("");
+    const timer = window.setTimeout(reload, 250);
+    return () => { window.clearTimeout(timer); roomRequestId.current += 1; };
+  }, [status, search, page]);
 
-  const visible = rooms.filter((room) =>
-    (!status || room.room_status === status)
-    && (!search || (room.room_name + " " + room.building + " " + (room.room_code || "")).toLowerCase().includes(search.toLowerCase()))
-  );
+  const visible = rooms;
   const visibleIds = visible.map((room) => room.id);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
   const active = rooms.filter((room) => room.room_status === "ACTIVE").length;
@@ -608,14 +615,14 @@ export function AdminRoomsPage() {
   }
 
   return <div className="page-stack">
-    <PageTitle eyebrow="ROOM MANAGEMENT" title="Kelola ruangan" description={rooms.length + " ruangan dalam inventaris kampus."} action={<Link className="button button--primary" to="/admin/rooms/new"><Plus size={17} />Tambah ruangan</Link>} />
+    <PageTitle eyebrow="ROOM MANAGEMENT" title="Kelola ruangan" description={totalRooms + " ruangan dalam inventaris kampus."} action={<Link className="button button--primary" to="/admin/rooms/new"><Plus size={17} />Tambah ruangan</Link>} />
     <div className="panel list-toolbar">
-      <Field label="Cari ruangan"><span className="input-with-icon"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nama ruangan, gedung, atau kode" /></span></Field>
-      <Field label="Status"><select value={status} onChange={(event) => { setSelectedIds([]); setBulkStatus(""); setStatus(event.target.value); }}><option value="">Semua status</option><option value="ACTIVE">Aktif</option><option value="INACTIVE">Nonaktif</option><option value="MAINTENANCE">Pemeliharaan</option></select></Field>
+      <Field label="Cari ruangan"><span className="input-with-icon"><Search size={17} /><input value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Nama ruangan, gedung, atau kode" /></span></Field>
+      <Field label="Status"><select value={status} onChange={(event) => { setPage(1); setSelectedIds([]); setBulkStatus(""); setStatus(event.target.value); }}><option value="">Semua status</option><option value="ACTIVE">Aktif</option><option value="INACTIVE">Nonaktif</option><option value="MAINTENANCE">Pemeliharaan</option></select></Field>
       <Link className="button button--secondary" to="/admin/schedules"><CalendarDays size={16} />Jadwal & pemeliharaan</Link>
       <Link className="button button--secondary" to="/admin/data-imports"><FileSpreadsheet size={16} />Impor data</Link>
     </div>
-    <div className="list-summary"><b>{active} aktif</b><span>{rooms.length - active} nonaktif atau pemeliharaan</span></div>
+    <div className="list-summary"><b>{rooms.length} ruangan di halaman ini</b><span>{totalRooms} ruangan cocok dengan filter</span></div>
     <div className="room-selection-toolbar">
       <label className="checkbox-line room-selection-toolbar__all">
         <input type="checkbox" checked={allVisibleSelected} onChange={toggleVisibleRooms} disabled={!visible.length || loading || bulkUpdating} />
@@ -668,6 +675,7 @@ export function AdminRoomsPage() {
         </article>;
       })}
     </div> : <EmptyState title="Ruangan belum tersedia" description="Tambahkan ruangan baru untuk memulai pengelolaan inventaris." action={<Link to="/admin/rooms/new" className="button button--primary">Tambah ruangan</Link>} icon={<Building2 size={22} />} />}
+    {!loading && rooms.length > 0 ? <Pagination page={page} totalPages={totalPages} onPageChange={(nextPage) => { setSelectedIds([]); setPage(nextPage); }} /> : null}
     <ConfirmModal
       open={bulkConfirmOpen}
       title={"Ubah status " + selectedIds.length + " ruangan sekaligus?"}

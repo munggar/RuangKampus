@@ -40,6 +40,10 @@ const pairs: Array<[string, string]> = [
   ["Permohonan reservasi", "Reservation requests"],
   ["Reservation requests", "Reservation requests"],
   ["Manage rooms", "Manage rooms"],
+  ["Lainnya", "More"],
+  ["Sebelumnya", "Previous"],
+  ["Berikutnya", "Next"],
+  ["Halaman", "Page"],
   ["Kelola ruangan", "Manage rooms"],
   ["Detail ruangan", "Room details"],
   ["Direktori ruangan", "Room directory"],
@@ -147,6 +151,17 @@ const pairs: Array<[string, string]> = [
   ["Sembunyikan password", "Hide password"],
   ["Tampilkan password", "Show password"],
   ["Lupa password?", "Forgot password?"],
+  ["Masukkan email akun Anda untuk meminta instruksi reset password.", "Enter your account email to request password reset instructions."],
+  ["Kirim instruksi reset", "Send reset instructions"],
+  ["Buat password baru", "Create a new password"],
+  ["Gunakan password baru yang kuat dan mudah Anda ingat.", "Choose a strong new password that is easy for you to remember."],
+  ["Simpan password baru", "Save new password"],
+  ["Password baru minimal 8 karakter.", "The new password must be at least 8 characters."],
+  ["Password berhasil diperbarui. Silakan masuk kembali.", "Your password has been updated. Please sign in again."],
+  ["Jika email terdaftar dan layanan email aktif, instruksi reset akan dikirim.", "If the email is registered and email delivery is available, reset instructions will be sent."],
+  ["Permintaan belum berhasil.", "The request could not be completed."],
+  ["Kirim instruksi reset", "Send reset instructions"],
+  ["Kembali ke halaman masuk", "Back to sign in"],
   ["Masuk ke RuangKampus", "Sign in to RuangKampus"],
   ["Memeriksa…", "Checking…"],
   ["Belum punya akun?", "Don't have an account?"],
@@ -808,10 +823,10 @@ export function LanguageSwitch({ className = "" }: { className?: string }) {
   return (
     <div className={["language-switch", className].filter(Boolean).join(" ")} role="group" aria-label="Bahasa / Language">
       <button type="button" className={language === "id" ? "is-active" : ""} aria-pressed={language === "id"} title="Bahasa Indonesia" onClick={() => setLanguage("id")}>
-        <span aria-hidden="true">🇮🇩</span><span>ID</span>
+        <span>ID</span>
       </button>
       <button type="button" className={language === "en" ? "is-active" : ""} aria-pressed={language === "en"} title="English" onClick={() => setLanguage("en")}>
-        <span aria-hidden="true">🇬🇧</span><span>EN</span>
+        <span>EN</span>
       </button>
     </div>
   );
