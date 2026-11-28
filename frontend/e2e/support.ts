@@ -174,9 +174,9 @@ export type MockApiResult = {
   unmatched: string[];
 };
 
-export async function installMockApi(page: Page, initialRole: NullableRole): Promise<MockApiResult> {
+export async function installMockApi(page: Page, initialRole: NullableRole, options: { roomOverrides?: Partial<typeof fixtureRoom> } = {}): Promise<MockApiResult> {
   let currentRole = initialRole;
-  let rooms = [{ ...fixtureRoom }];
+  let rooms = [{ ...fixtureRoom, ...options.roomOverrides }];
   let reservations = [
     makeReservation("reservation-pending-e2e", "PENDING", 1),
     makeReservation("reservation-approved-e2e", "APPROVED", 2),
