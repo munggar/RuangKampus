@@ -5,7 +5,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -216,6 +216,7 @@ def list_reservations(
     status_filter: str | None = Query(default=None, alias="status", pattern="^(PENDING|APPROVED|REJECTED|CANCELLED|COMPLETED)$"),
     date_from: date | None = Query(default=None, alias="dateFrom"),
     date_to: date | None = Query(default=None, alias="dateTo"),
+    search: str | None = Query(default=None, max_length=120),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
     user: User = Depends(get_current_user),
@@ -230,6 +231,14 @@ def list_reservations(
         stmt = stmt.where(Reservation.reservation_date >= date_from)
     if date_to:
         stmt = stmt.where(Reservation.reservation_date <= date_to)
+    if search and search.strip():
+        term = "%" + search.strip() + "%"
+        stmt = stmt.join(Room).join(User).where(or_(
+            Room.room_name.ilike(term),
+            User.name.ilike(term),
+            Reservation.purpose.ilike(term),
+            cast(Reservation.id, String).ilike(term),
+        ))
     count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
     total = db.scalar(count_stmt) or 0
     items = db.scalars(stmt.order_by(Reservation.submitted_at.desc()).offset((page - 1) * limit).limit(limit)).unique().all()

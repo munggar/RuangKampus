@@ -110,12 +110,14 @@ def login(payload: LoginIn, request: Request, response: Response, db: Session = 
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
     raw_token = request.cookies.get("ruangkampus_refresh")
     if not raw_token:
-        raise HTTPException(status_code=401, detail="Refresh session is required")
+        response.status_code = status.HTTP_204_NO_CONTENT
+        return response
     token_hash = hash_opaque_token(raw_token)
     auth_session = db.scalar(select(AuthSession).where(AuthSession.refresh_token_hash == token_hash).with_for_update())
     if auth_session is None or auth_session.revoked_at is not None:
         _clear_refresh_cookie(response)
-        raise HTTPException(status_code=401, detail="Refresh session is invalid")
+        response.status_code = status.HTTP_204_NO_CONTENT
+        return response
     expires_at = auth_session.expires_at
     now = utcnow()
     if expires_at.tzinfo is None:
@@ -125,7 +127,8 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         auth_session.revoked_at = now
         db.commit()
         _clear_refresh_cookie(response)
-        raise HTTPException(status_code=401, detail="Refresh session has expired")
+        response.status_code = status.HTTP_204_NO_CONTENT
+        return response
 
     new_refresh = generate_opaque_token()
     auth_session.refresh_token_hash = hash_opaque_token(new_refresh)
