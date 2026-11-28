@@ -110,7 +110,7 @@ test("reduced motion preference is respected by the application styles", async (
   );
   expect(Number.parseFloat(dashboardCardDuration)).toBeLessThanOrEqual(0.00001);
 
-  await page.getByRole("link", { name: /Rooms|Ruang/i }).first().click();
+  await page.locator('.sidebar-nav .nav-link[href="/student/rooms"]').click();
   await expect(page).toHaveURL(/\/student\/rooms$/);
   await expect(page.locator(".route-transition")).toHaveCSS("opacity", "1");
 });
