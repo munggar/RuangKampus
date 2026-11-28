@@ -2485,3 +2485,74 @@ button, a, input, select, textarea { touch-action: manipulation; }
 :root[data-theme="dark"] .brand-link .brand-lockup__words small,
 :root[data-theme="dark"] .mobile-brand .brand-lockup__words small,
 :root[data-theme="dark"] .auth-brand .brand-lockup__words small { color: var(--text-primary); }
+
+
+/* Keep the standard backdrop-filter declaration in a separate feature-query
+   block. The production CSS optimizer may retain only the WebKit-prefixed
+   declaration when both aliases are written in the same rule. */
+@supports (backdrop-filter: blur(1px)) {
+  .topbar {
+    backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  }
+  .list-toolbar {
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+  .account-dropdown {
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  }
+  .modal-backdrop {
+    backdrop-filter: blur(6px);
+  }
+  .modal-card {
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  }
+  .floating-toast {
+    backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+  }
+  .assistant-compose {
+    backdrop-filter: blur(16px) saturate(160%);
+  }
+  .mobile-nav__more-menu {
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+}
+
+@media (max-width: 680px) {
+  @supports (backdrop-filter: blur(1px)) {
+    .modal-backdrop {
+      backdrop-filter: blur(3px);
+    }
+  }
+}
+
+/* Accessibility preferences must override the standard property as well as
+   the legacy WebKit alias declared in the component rules above. */
+@media (prefers-reduced-transparency: reduce) {
+  @supports (backdrop-filter: blur(1px)) {
+    .topbar,
+    .list-toolbar,
+    .account-dropdown,
+    .modal-backdrop,
+    .modal-card,
+    .floating-toast,
+    .assistant-compose,
+    .mobile-nav__more-menu {
+      backdrop-filter: none;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  @supports (backdrop-filter: blur(1px)) {
+    .topbar,
+    .list-toolbar,
+    .account-dropdown,
+    .modal-backdrop,
+    .modal-card,
+    .floating-toast,
+    .assistant-compose,
+    .mobile-nav__more-menu {
+      backdrop-filter: none;
+    }
+  }
+}
