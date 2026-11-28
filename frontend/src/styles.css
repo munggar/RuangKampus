@@ -2479,3 +2479,9 @@ button, a, input, select, textarea { touch-action: manipulation; }
 }
 
 :root[data-theme="dark"] .auth-hero__text .eyebrow { color: var(--brand-primary); }
+
+
+/* Keep every part of the RuangKampus wordmark white in dark mode. */
+:root[data-theme="dark"] .brand-link .brand-lockup__words small,
+:root[data-theme="dark"] .mobile-brand .brand-lockup__words small,
+:root[data-theme="dark"] .auth-brand .brand-lockup__words small { color: var(--text-primary); }
