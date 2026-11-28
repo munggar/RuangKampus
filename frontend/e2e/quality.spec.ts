@@ -111,6 +111,24 @@ test("brand and search controls adapt to dark mode without overlapping field con
   expect(visual.searchPlaceholderOverflow).toBe("ellipsis");
 });
 
+test("missing room location placeholders are not rendered in room details", async ({ page }) => {
+  await installMockApi(page, "Student", {
+    roomOverrides: {
+      building: "Belum Ditentukan",
+      faculty: "Belum Ditentukan",
+      floor: "Belum Ditentukan",
+      location_description: "Belum Ditentukan",
+    },
+  });
+  await page.goto("/student/rooms/room-e2e-001");
+  await waitForPageReady(page);
+
+  await expect(page.getByRole("heading", { name: "Ruang Diskusi Uji" })).toBeVisible();
+  await expect(page.getByText("Belum Ditentukan", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".room-fact").filter({ hasText: "Lokasi" })).toHaveCount(0);
+  await expect(page.locator(".room-fact").filter({ hasText: "Fakultas" })).toHaveCount(0);
+});
+
 test("keyboard: skip link, main landmark, account dropdown and Escape handling", async ({ page }) => {
   await installMockApi(page, "Student");
   await page.goto("/student/dashboard");
