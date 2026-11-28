@@ -303,7 +303,7 @@ export function RoomDirectoryPage({ role }: { role: AppRole }) {
           <div className="room-card__body">
             <div className="room-card__top"><StatusBadge status={room.room_status} /><span><Users size={14} />{room.capacity} orang{room.capacity_estimate ? " · estimasi " + room.capacity_estimate : ""}</span></div>
             <Link className="room-card__title" to={(role === "Student" ? "/student/rooms/" : "/admin/rooms/") + room.id}>{room.room_name}</Link>
-            <p>{[cleanLocationLabel(room.faculty), cleanLocationLabel(room.building), room.floor ? "Lantai " + room.floor : null, cleanLocationLabel(room.location_description)].filter(Boolean).join(" · ")}</p>
+            <p>{[cleanLocationLabel(room.faculty), cleanLocationLabel(room.building), cleanLocationLabel(room.floor) ? "Lantai " + cleanLocationLabel(room.floor) : null, cleanLocationLabel(room.location_description)].filter(Boolean).join(" · ")}</p>
             <div className="chip-list">{room.facilities.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
             {role === "Student" ? <Link className="button button--secondary button--wide" to={"/student/rooms/" + room.id}>Lihat detail</Link> : <Link className="button button--secondary button--wide" to={"/admin/rooms/" + room.id + "/edit"}>Edit ruangan</Link>}
           </div>
@@ -333,8 +333,10 @@ export function RoomDetailPage({ role }: { role: AppRole }) {
   if (!room) return <EmptyState title="Ruangan tidak ditemukan" description="Ruangan mungkin sudah tidak aktif atau tidak tersedia." />;
   const base = role === "Student" ? "/student/rooms" : "/admin/rooms";
   const buildingLabel = cleanLocationLabel(room.building);
-  const locationHeading = [cleanLocationLabel(room.faculty), buildingLabel, room.floor ? "LANTAI " + room.floor : null].filter(Boolean).join(" · ");
-  const locationDetail = [buildingLabel, room.floor ? "Lantai " + room.floor : null, cleanLocationLabel(room.location_description)].filter(Boolean).join(" · ");
+  const facultyLabel = cleanLocationLabel(room.faculty);
+  const floorLabel = cleanLocationLabel(room.floor);
+  const locationHeading = [facultyLabel, buildingLabel, floorLabel ? "LANTAI " + floorLabel : null].filter(Boolean).join(" · ");
+  const locationDetail = [buildingLabel, floorLabel ? "Lantai " + floorLabel : null, cleanLocationLabel(room.location_description)].filter(Boolean).join(" · ");
   return <div className="page-stack">
     <Link className="back-link" to={base}><ArrowLeft size={16} />Kembali ke direktori</Link>
     <div className="room-detail">
@@ -354,8 +356,8 @@ export function RoomDetailPage({ role }: { role: AppRole }) {
       <aside className="room-detail__side">
         <div className="room-fact"><Users size={19} /><span>Kapasitas<b>{room.capacity} orang{room.capacity_estimate ? " (estimasi " + room.capacity_estimate + ")" : ""}</b></span></div>
         <div className="room-fact"><Clock3 size={19} /><span>Jam operasional<b>{Object.keys(room.operating_hours || {}).length ? "Mengikuti jadwal terdaftar" : "Belum diatur"}</b></span></div>
-        {locationDetail ? <div className="room-fact"><MapPin size={20} /><span>Lokasi<b>{locationDetail}</b></span></div> : null}
-        {room.faculty ? <div className="room-fact"><Building2 size={19} /><span>Fakultas<b>{room.faculty}</b></span></div> : null}
+        {locationDetail ? <div className="room-fact"><MapPin size={22} /><span>Lokasi<b>{locationDetail}</b></span></div> : null}
+        {facultyLabel ? <div className="room-fact"><Building2 size={22} /><span>Fakultas<b>{facultyLabel}</b></span></div> : null}
         {role === "Student" ? <Link className="button button--primary button--wide" to={"/student/rooms/" + room.id + "/book" + (searchParams.toString() ? "?" + searchParams.toString() : "")}>Ajukan reservasi</Link> : <Link className="button button--primary button--wide" to={"/admin/rooms/" + room.id + "/edit"}>Edit ruangan</Link>}
         <p className="muted small">Ketersediaan waktu akan diperiksa kembali sebelum permohonan dikirim.</p>
       </aside>
@@ -499,7 +501,7 @@ export function StudentReservationsPage() {
     <PageTitle eyebrow="YOUR CAMPUS PLANS, IN ONE PLACE" title="Reservasi saya" description="Pantau permohonan, keputusan, dan persiapan sesi kampus Anda." action={<Link className="button button--primary" to="/student/rooms">+ Pesan ruangan</Link>} />
     <div className="panel reservation-filters">
       <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.id || "all"} type="button" className={status === tab.id ? "is-active" : ""} onClick={() => { setPage(1); setStatus(tab.id); }}>{status === tab.id ? <motion.span className="segmented-tabs__active-glass" layoutId="rk-student-reservation-tab" transition={{ type: "spring", stiffness: 450, damping: 36 }} aria-hidden="true" /> : null}<span className="segmented-tabs__label">{tab.label}</span></button>)}</div>
-      <Field label="Cari reservasi"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari ruang, tujuan, atau ID reservasi" /></Field>
+      <Field label="Cari reservasi"><span className="input-with-icon"><Search size={18} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari ruang, tujuan, atau ID reservasi" /></span></Field>
     </div>
     {error ? <Notice tone="error">{error}</Notice> : null}
     {loading ? <ListSkeleton label="Memuat reservasi…" /> : items.length ? <div className="card-list">{items.map((item) => <ReservationCard key={item.id} item={item} showCancel onUpdated={(updated) => setItems((current) => current.map((entry) => entry.id === updated.id ? updated : entry))} />)}</div>
@@ -571,7 +573,7 @@ export function ReservationDetailPage({ role }: { role: AppRole }) {
       <section className="panel">
         <p className="eyebrow">RUANGAN</p>
         <h2>{item.room?.room_name || "Ruangan"}</h2>
-        <p className="muted">{item.room?.building || "Lokasi kampus"}</p>
+        {cleanLocationLabel(item.room?.building) ? <p className="muted">{cleanLocationLabel(item.room?.building)}</p> : null}
         <div className="detail-facts">
           <div><CalendarDays size={17} /><span>Tanggal<b>{formatDate(item.reservation_date)}</b></span></div>
           <div><Clock3 size={17} /><span>Waktu<b>{formatTime(item.start_time)}–{formatTime(item.end_time)} WIB</b></span></div>
