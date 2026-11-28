@@ -126,16 +126,14 @@ Status awal sebelum patch diambil dari Stage 5 acceptance report. Setelah peruba
 - Browser tests memakai fixture API lokal; hasil tidak diklaim sebagai live backend/API verification.
 - Backend tidak disentuh oleh patch UI ini; tidak ada migrasi atau perubahan database.
 
-**Status terbaru (run #306, commit `a99441e65495f6380b53a7cbe8bc2531413181f9`):**
+**Status terbaru (run #307, commit `022609a5b2ce4c6b60878f5c306893a0f5b47286`):**
 - Unit tests: 2 test files passed, 12 tests passed.
 - TypeScript check dan Vite production build: berhasil; production bundle berhasil diunggah.
 - Brand asset extraction: 14 original files terverifikasi dan diekstrak.
-- Chromium visual, responsive, accessibility dan UI E2E: **150 passed, 1 failed**.
-- Seluruh pemeriksaan branding dark mode, jarak ikon/placeholder pencarian, viewport 360px, suppress placeholder lokasi, room details/booking, keyboard focus, responsive routes dan workflow yang dijalankan lulus.
-- Satu kegagalan ada pada test material glass: computed `backdrop-filter` untuk topbar terbaca `none`, padahal source CSS mendefinisikan nilai blur. Pemeriksaan artifact production menemukan bundle hanya mempertahankan alias `-webkit-backdrop-filter` dari deklarasi yang berpasangan, sehingga deklarasi standard tidak tersedia untuk Chromium.
-- Perbaikan ditambahkan pada `frontend/src/styles.css`: deklarasi standard dipindahkan ke feature-query `@supports (backdrop-filter: blur(1px))` untuk control surfaces; mobile modal blur tetap 3px; reduced-transparency dan forced-colors tetap menonaktifkan efek blur.
-- **Status perbaikan:** commit CSS sudah dibuat pada branch PR ini. Hasil CI setelah commit tersebut masih menunggu; belum diklaim lulus.
-- QA memakai fixture API lokal, bukan live backend/API verification.
+- Browser QA run #307 sedang berjalan saat laporan ini diperbarui. Hasil final Chromium visual, responsive, accessibility dan UI E2E belum diklaim.
+- **Catatan inspeksi artifact:** percobaan override CSS dalam `frontend/src/styles.css` tetap ditransformasikan oleh CSS build menjadi prefiks WebKit saja; deklarasi standard dan `@supports` tidak dipertahankan. Karena itu, perbaikannya dipindahkan ke style block runtime di `frontend/index.html`, yang tidak melewati transformer CSS Vite. Deklarasi standard diberikan pada topbar, list toolbar, dropdown, modal, toast, assistant composer dan menu mobile; reduced-transparency serta forced-colors tetap mematikan blur.
+- Perubahan runtime HTML tersebut dibuat setelah artifact run #307 dihasilkan, sehingga memerlukan validasi CI berikutnya sebelum merge.
+- QA menggunakan fixture API lokal, bukan live backend/API verification.
 - Railway deployment belum diverifikasi.
 ## 9. Masalah diperbaiki dan batasan
 
