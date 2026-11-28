@@ -138,7 +138,7 @@ h1,h2,h3 { line-height: 1.2; letter-spacing: -.025em; }
 
 .button { display: inline-flex; min-height: var(--button-height); align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid var(--brand-primary); border-radius: var(--radius-button); color: #fff; background: var(--brand-primary-solid); font-size: 13px; font-weight: 690; line-height: 1.2; text-decoration: none; transition: background var(--motion-control) ease, border-color var(--motion-control) ease, transform var(--motion-control) ease; }
 .button:hover:not(:disabled) { border-color: var(--brand-primary-solid-hover); background: var(--brand-primary-solid-hover); }
-.button:active:not(:disabled) { transform: translateY(1px); }
+.button:active:not(:disabled) { transform: none; }
 .button--secondary { border-color: var(--border-default); color: var(--brand-primary); background: var(--surface-card); }
 .button--secondary:hover:not(:disabled) { border-color: var(--brand-primary); color: var(--brand-primary); background: var(--brand-primary-soft); }
 .button--danger { border-color: var(--status-error); color: var(--status-error-button-text); background: var(--status-error); }
@@ -1393,16 +1393,19 @@ button, a, input, select, textarea { touch-action: manipulation; }
   transition: color var(--motion-normal) ease, background var(--motion-normal) ease;
 }
 .nav-link.is-active { font-weight: 700; }
-.nav-link.is-active::before {
+.nav-link.is-active::before { display: none; }
+.nav-link__desktop-active-indicator {
   position: absolute;
+  z-index: 0;
   top: 8px;
   bottom: 8px;
   left: 0;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--brand-primary);
-  content: "";
+  pointer-events: none;
 }
+.nav-link__icon, .nav-link__label { position: relative; z-index: 1; }
 .nav-link__icon { width: 20px; }
 .sidebar-secondary-link { min-height: 42px; border-radius: 7px; }
 .sidebar-footer { padding-top: 16px; font-size: 11px; }
@@ -1736,8 +1739,11 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .app-shell--admin .page-title { align-items: flex-end; }
 .app-shell--admin .admin-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .app-shell--admin .admin-stat-card { position: relative; display: grid; min-width: 0; grid-template-columns: 38px minmax(0, 1fr); gap: 7px 12px; padding: 17px; border: 1px solid var(--border-default); border-radius: var(--radius-card); color: var(--text-primary); background: var(--surface-card); text-decoration: none; box-shadow: var(--shadow-card); }
-.app-shell--admin .admin-stat-card--action { transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
-.app-shell--admin .admin-stat-card--action:hover { border-color: var(--brand-primary); background: var(--surface-muted); }
+.app-shell--admin .admin-stat-card--action { transition: border-color var(--motion-card) ease, background-color var(--motion-card) ease, box-shadow var(--motion-card) ease, transform var(--motion-card) ease; }
+@media (hover: hover) and (pointer: fine) {
+  .app-shell--admin .admin-stat-card--action:hover { transform: translateY(-2px); border-color: var(--brand-primary); background: var(--surface-muted); box-shadow: 0 8px 22px color-mix(in srgb, var(--brand-primary) 9%, transparent); }
+}
+.app-shell--admin .admin-stat-card--action:active { transform: scale(.99); }
 .app-shell--admin .admin-stat-card__icon { display: grid; width: 38px; height: 38px; grid-row: span 3; place-items: center; border-radius: 10px; color: var(--brand-primary); background: var(--brand-primary-soft); }
 .app-shell--admin .admin-stat-card__icon--pending { color: var(--status-warning); background: var(--status-warning-surface); }
 .app-shell--admin .admin-stat-card__icon--approved { color: var(--status-success); background: var(--status-success-surface); }
@@ -2182,8 +2188,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .assistant-room-card:hover { transform: none; }
 }
 
-.account-dropdown { transform-origin: top right; animation: student-popover-enter var(--motion-popover) cubic-bezier(.16, 1, .3, 1) both; }
-@keyframes student-popover-enter { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.account-dropdown { transform-origin: top right; }
 .modal-backdrop { animation: student-overlay-enter var(--motion-normal) ease-out both; }
 .modal-card { animation: student-dialog-enter var(--motion-enter) cubic-bezier(.16, 1, .3, 1) both; }
 .modal-backdrop.is-closing { animation: student-overlay-exit var(--motion-exit) ease-in both; pointer-events: none; }
@@ -2328,4 +2333,85 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .mobile-nav__items .nav-link { min-height: 54px; border-radius: 17px; }
   .mobile-nav__items .nav-link.is-active:not(.nav-link--ai) { background: transparent; }
   .main-content { padding-bottom: 126px; }
+}
+
+
+/* Full-app interaction refinement: motion stays on the control layer. */
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover:not(:disabled),
+  .field-action:hover:not(:disabled) {
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--brand-primary) 10%, transparent);
+  }
+}
+.icon-button:active:not(:disabled),
+.account-trigger:active:not(:disabled),
+.field-action:active:not(:disabled),
+.floating-toast__action:active:not(:disabled),
+.floating-toast__close:active:not(:disabled) {
+  transform: scale(.97);
+  transition: transform var(--motion-fast) ease;
+}
+.mobile-nav__more-link { transition: color var(--motion-control) ease, background var(--motion-control) ease, transform var(--motion-control) ease; }
+.mobile-nav__more-link:active { transform: scale(.985); }
+
+/* Dashboard content enters in a short, readable sequence; no values are simulated. */
+@keyframes rk-dashboard-enter {
+  from { opacity: .78; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.app-shell--admin .admin-stat-grid > .admin-stat-card,
+.app-shell--admin .admin-analytics-grid > .page-section,
+.app-shell--student .student-reservation-overview > .student-overview-card,
+.app-shell--student .student-quick-actions > .student-quick-action {
+  animation: rk-dashboard-enter var(--motion-enter) cubic-bezier(.16, 1, .3, 1) both;
+}
+.app-shell--admin .admin-stat-grid > .admin-stat-card:nth-child(2),
+.app-shell--student .student-reservation-overview > .student-overview-card:nth-child(2),
+.app-shell--student .student-quick-actions > .student-quick-action:nth-child(2) { animation-delay: 35ms; }
+.app-shell--admin .admin-stat-grid > .admin-stat-card:nth-child(3),
+.app-shell--student .student-reservation-overview > .student-overview-card:nth-child(3),
+.app-shell--student .student-quick-actions > .student-quick-action:nth-child(3) { animation-delay: 70ms; }
+.app-shell--admin .admin-stat-grid > .admin-stat-card:nth-child(4),
+.app-shell--student .student-reservation-overview > .student-overview-card:nth-child(4),
+.app-shell--student .student-quick-actions > .student-quick-action:nth-child(4) { animation-delay: 105ms; }
+.app-shell--student .student-reservation-overview > .student-overview-card:nth-child(5) { animation-delay: 140ms; }
+.app-shell--student .student-reservation-overview > .student-overview-card:nth-child(6) { animation-delay: 175ms; }
+.app-shell--admin .admin-analytics-grid > .page-section:nth-child(2) { animation-delay: 65ms; }
+
+/* Reveal only existing API-derived progress values; the underlying numbers remain authoritative. */
+.app-shell--admin .admin-progress::-webkit-progress-value {
+  transform: scaleX(1);
+  transform-origin: left center;
+  animation: rk-progress-reveal 380ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.app-shell--admin .admin-progress::-moz-progress-bar {
+  transform: scaleX(1);
+  transform-origin: left center;
+  animation: rk-progress-reveal 380ms cubic-bezier(.2, .75, .25, 1) both;
+}
+@keyframes rk-progress-reveal {
+  from { transform: scaleX(.08); opacity: .75; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+/* Existing list skeletons use this keyframe; keep the pulse low-contrast and brief. */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-button:active:not(:disabled),
+  .account-trigger:active:not(:disabled),
+  .field-action:active:not(:disabled),
+  .floating-toast__action:active:not(:disabled),
+  .floating-toast__close:active:not(:disabled),
+  .mobile-nav__more-link:active,
+  .app-shell--admin .admin-stat-card--action:active {
+    transform: none;
+  }
+  .app-shell--admin .admin-stat-card--action:hover {
+    transform: none;
+    box-shadow: none;
+  }
 }
