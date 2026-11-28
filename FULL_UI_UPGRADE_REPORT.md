@@ -126,7 +126,13 @@ Status awal sebelum patch diambil dari Stage 5 acceptance report. Setelah peruba
 - Browser tests memakai fixture API lokal; hasil tidak diklaim sebagai live backend/API verification.
 - Backend tidak disentuh oleh patch UI ini; tidak ada migrasi atau perubahan database.
 
-**Status saat laporan diperbarui:** production build dan frontend tests pada run 295 berhasil; browser E2E run tersebut dibatalkan ketika push lanjutan masuk. Run 297 untuk commit terbaru sedang berjalan. Jangan menganggap seluruh browser QA lulus sebelum run 297 selesai. Railway deployment belum diverifikasi dari laporan ini.
+**Status terbaru (run #305, commit `b4d64e610347e7532cd2742eece7a5cb788e71eb`):**
+- Unit tests: 2 test files passed, 12 tests passed.
+- TypeScript check dan Vite production build: berhasil; 7.068 modules transformed, build selesai dalam 594ms.
+- Brand asset extraction: 14 original files terverifikasi dan diekstrak.
+- Chromium visual, responsive, accessibility dan UI E2E: masih berjalan saat laporan ini diperbarui. Run #304 sebelumnya menyelesaikan 150 tes dan menyisakan satu kegagalan pada pembacaan computed `backdrop-filter`; test diperbarui agar membaca deklarasi WebKit-prefixed yang dipakai production bundle. Status akhir run #305 belum diklaim.
+- QA memakai fixture API lokal, bukan live backend/API verification.
+- Railway deployment belum diverifikasi.
 
 ## 9. Masalah diperbaiki dan batasan
 
