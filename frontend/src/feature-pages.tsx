@@ -239,7 +239,7 @@ export function StudentRoomAvailabilityPage() {
       {blocked.length ? <div className="conflict-list">
         <h3>Hasil deteksi konflik</h3>
         {blocked.map(({ room, result }) => <article className="conflict-row" key={room.id}>
-          <div><strong>{room.room_name}</strong><p className="muted small">{roomLocation(room)}</p></div>
+          <div><strong>{room.room_name}</strong>{roomLocation(room) ? <p className="muted small">{roomLocation(room)}</p> : null}</div>
           <ul>{result.reasons.map((reason) => <li key={reason}>{availabilityReasonLabel(reason)}</li>)}</ul>
         </article>)}
       </div> : null}
