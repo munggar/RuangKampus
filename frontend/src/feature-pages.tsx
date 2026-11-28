@@ -77,7 +77,7 @@ function AssistantRoomResultCard({
         {room.room_code ? <small>{room.room_code}</small> : null}
       </div>
       <h3 data-no-translate>{room.room_name}</h3>
-      {roomLocation(room) ? {roomLocation(room) ? <p>{roomLocation(room)}</p> : null} : null}
+      {roomLocation(room) ? <p>{roomLocation(room)}</p> : null}
       <div className="assistant-room-card__facts">
         <span><Users size={14} />{room.capacity} orang</span>
         {cleanLocationLabel(room.floor) ? <span><Building2 size={14} />Lantai {cleanLocationLabel(room.floor)}</span> : null}
@@ -221,7 +221,7 @@ export function StudentRoomAvailabilityPage() {
           <div className="room-card__body">
             <div className="room-card__top"><span className="status-badge status-badge--active">Tersedia</span><span><Users size={14} />{room.capacity} orang</span></div>
             <Link className="room-card__title" to={roomDetailPath(room.id, date, start, end, participants)}>{room.room_name}</Link>
-            {roomLocation(room) ? {roomLocation(room) ? <p>{roomLocation(room)}</p> : null} : null}
+            {roomLocation(room) ? <p>{roomLocation(room)}</p> : null}
             <div className="chip-list">{room.facilities.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
             <Link className="button button--primary button--wide" to={roomBookingPath(room.id, date, start, end, participants)}>Pilih ruangan</Link>
           </div>
