@@ -55,7 +55,7 @@ test("responsive layout: every protected route at all six target viewports", asy
         const metrics = await page.evaluate(() => {
           const main = document.querySelector("main.main-content");
           const nav = document.querySelector(".mobile-nav-shell");
-          const links = Array.from(document.querySelectorAll(".mobile-nav-shell a"));
+          const links = Array.from(document.querySelectorAll(".mobile-nav-shell a, .mobile-nav-shell button"));
           return {
             viewportWidth: window.innerWidth,
             documentWidth: document.documentElement.scrollWidth,
@@ -83,8 +83,7 @@ test("responsive layout: every protected route at all six target viewports", asy
           expect(metrics.mobileNavHeight).toBeGreaterThan(0);
           expect(Math.min(...metrics.mobileLinkHeights)).toBeGreaterThanOrEqual(44);
           if (role === "Staff Sekretariat") {
-            expect(metrics.mobileLabels.some((label) => label.includes("Jadwal"))).toBe(true);
-            expect(metrics.mobileLabels.some((label) => label.includes("Impor"))).toBe(true);
+            expect(metrics.mobileLabels.some((label) => label.includes("Lainnya"))).toBe(true);
           }
         } else {
           expect(metrics.mobileNavDisplay).toBe("none");

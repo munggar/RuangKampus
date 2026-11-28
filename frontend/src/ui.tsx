@@ -142,7 +142,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return <ToastContext.Provider value={contextValue}>
     {children}
-    <div className="floating-toast-viewport" aria-label="Notifikasi terbaru">
+    <div className="floating-toast-viewport" role="region" aria-label="Notifikasi terbaru">
       {items.map((item) => <FloatingToast key={item.id} item={item} onDismiss={dismiss} suspended={surfaceBlocked} />)}
     </div>
   </ToastContext.Provider>;
@@ -230,7 +230,7 @@ export function Modal({ open, title, description, children, onClose, closeDisabl
   }, [open, present]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !present) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
     const previousBodyOverflow = document.body.style.overflow;
@@ -272,7 +272,7 @@ export function Modal({ open, title, description, children, onClose, closeDisabl
       document.body.style.overflow = previousBodyOverflow;
       previousFocus?.focus();
     };
-  }, [open]);
+  }, [open, present]);
 
   if (!present) return null;
   return createPortal(

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { motion } from "motion/react";
 import {
   IconArrowRight as ArrowRight, IconBuilding as Building2, IconCalendarClock as CalendarClock,
   IconCalendar as CalendarDays, IconCircleCheck as CheckCircle2, IconClock as Clock3,
@@ -419,7 +420,7 @@ export function AdminRequestsPage() {
   return <div className="page-stack">
     <PageTitle eyebrow="RESERVATION REVIEW" title="Permohonan reservasi" description="Tinjau detail pengajuan sebelum menetapkan keputusan." />
     <div className="panel request-filter-panel">
-      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.key || "all"} type="button" className={status === tab.key ? "is-active" : ""} onClick={() => { setPage(1); setStatus(tab.key); }}>{tab.text}</button>)}</div>
+      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.key || "all"} type="button" className={status === tab.key ? "is-active" : ""} onClick={() => { setPage(1); setStatus(tab.key); }}>{status === tab.key ? <motion.span className="segmented-tabs__active-glass" layoutId="rk-staff-reservation-tab" transition={{ type: "spring", stiffness: 450, damping: 36 }} aria-hidden="true" /> : null}<span className="segmented-tabs__label">{tab.text}</span></button>)}</div>
       <Field label="Cari nama, ruang, atau ID"><span className="input-with-icon"><Search size={17} /><input value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Cari nama mahasiswa atau ruangan" /></span></Field>
       <Field label="Dari tanggal"><input type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} /></Field>
       <Field label="Sampai tanggal"><input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} /></Field>

@@ -140,7 +140,7 @@ test.describe("Student workflows — fixture-backed browser E2E", () => {
     await waitForPageReady(page);
     await expect(page.getByText("Reservation approved")).toBeVisible();
     await page.getByRole("button", { name: "Tandai dibaca" }).click();
-    await expect(page.getByText("Dibaca")).toBeVisible();
+    await expect(page.getByText("Dibaca", { exact: true })).toBeVisible();
     expect(api.calls).toContain("PATCH /notifications/notification-e2e-001/read");
   });
 
@@ -151,7 +151,7 @@ test.describe("Student workflows — fixture-backed browser E2E", () => {
     await page.getByLabel("Tulis pertanyaan").fill("Menurutmu bagaimana cara memilih ruang belajar yang tepat?");
     await page.getByRole("button", { name: "Kirim" }).click();
     await expect(page.getByText(/Saya menemukan satu ruangan yang sesuai/)).toBeVisible();
-    await expect(page.getByText("AI aktif", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Mode AI mengikuti konfigurasi backend/)).toBeVisible();
     await expect(page.getByText("RUKKA AI", { exact: true }).first()).toBeVisible();
     await page.getByRole("button", { name: "Jawaban membantu" }).click();
     await expect(page.getByText("Makasih, feedback lu bantu RUKKA makin paham.")).toBeVisible();
@@ -267,11 +267,13 @@ test.describe("Staff Sekretariat workflows — fixture-backed browser E2E", () =
     await page.goto("/admin/dashboard");
     await waitForPageReady(page);
     const mobileNavigation = page.locator(".mobile-nav-shell");
+    await mobileNavigation.getByRole("button", { name: "Lainnya" }).click();
     await expect(mobileNavigation.getByRole("link", { name: "Jadwal" })).toBeVisible();
     await mobileNavigation.getByRole("link", { name: "Jadwal" }).click();
     await expect(page).toHaveURL(new RegExp("/admin/schedules$"));
     await waitForPageReady(page);
     await expect(page.getByRole("heading", { name: "Jadwal & pemeliharaan" })).toBeVisible();
+    await mobileNavigation.getByRole("button", { name: "Lainnya" }).click();
     await mobileNavigation.getByRole("link", { name: "Impor" }).click();
     await expect(page).toHaveURL(new RegExp("/admin/data-imports$"));
     await waitForPageReady(page);

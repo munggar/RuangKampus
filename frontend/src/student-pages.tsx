@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { motion } from "motion/react";
 import {
   IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconBell as Bell,
   IconBuilding as Building2, IconCalendar as CalendarDays, IconCalendarCheck as CalendarCheck,
@@ -497,7 +498,7 @@ export function StudentReservationsPage() {
   return <div className="page-stack">
     <PageTitle eyebrow="YOUR CAMPUS PLANS, IN ONE PLACE" title="Reservasi saya" description="Pantau permohonan, keputusan, dan persiapan sesi kampus Anda." action={<Link className="button button--primary" to="/student/rooms">+ Pesan ruangan</Link>} />
     <div className="panel reservation-filters">
-      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.id || "all"} type="button" className={status === tab.id ? "is-active" : ""} onClick={() => { setPage(1); setStatus(tab.id); }}>{tab.label}</button>)}</div>
+      <div className="segmented-tabs">{tabs.map((tab) => <button key={tab.id || "all"} type="button" className={status === tab.id ? "is-active" : ""} onClick={() => { setPage(1); setStatus(tab.id); }}>{status === tab.id ? <motion.span className="segmented-tabs__active-glass" layoutId="rk-student-reservation-tab" transition={{ type: "spring", stiffness: 450, damping: 36 }} aria-hidden="true" /> : null}<span className="segmented-tabs__label">{tab.label}</span></button>)}</div>
       <Field label="Cari reservasi"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari ruang, tujuan, atau ID reservasi" /></Field>
     </div>
     {error ? <Notice tone="error">{error}</Notice> : null}

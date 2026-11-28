@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { GlassSurface } from "glassy-liquid/react";
 import {
   IconBell as Bell, IconBuilding as Building2, IconCalendar as CalendarDays,
   IconCalendarCheck as CalendarCheck, IconClock as Clock3, IconChevronDown as ChevronDown,
@@ -97,7 +99,7 @@ function pageLabel(path: string, role: AppRole) {
   ];
   return items.find(([route]) => path === route)?.[1] || "RuangKampus";
 }
-function Navigation({ items, mobile = false }: { items: NavigationItem[]; mobile?: boolean }) {
+function Navigation({ items, mobile = false, theme = "light" }: { items: NavigationItem[]; mobile?: boolean; theme?: "light" | "dark" }) {
   const isStaff = items.some((item) => item.path === "/admin/dashboard");
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
@@ -112,25 +114,31 @@ function Navigation({ items, mobile = false }: { items: NavigationItem[]; mobile
     { label: "Jadwal & pemeliharaan", shortLabel: "Jadwal", path: "/admin/schedules", icon: CalendarDays },
     { label: "Impor data kampus", shortLabel: "Impor", path: "/admin/data-imports", icon: FileSpreadsheet },
   ];
-  const visibleItems = mobile && isStaff ? items : items;
-  return <nav className={mobile ? "mobile-nav__items" : "sidebar-nav"} aria-label={mobile ? "Navigasi mobile" : "Navigasi utama"} data-item-count={visibleItems.length + (mobile && isStaff ? 1 : 0)}>
+  const isSecondaryActive = secondaryItems.some((item) => location.pathname === item.path);
+  const visibleItems = items;
+  const links = <nav className={mobile ? "mobile-nav__items" : "sidebar-nav"} aria-label={mobile ? "Navigasi mobile" : "Navigasi utama"} data-item-count={visibleItems.length + (mobile && isStaff ? 1 : 0)}>
     {visibleItems.map((item) => {
       const Icon = item.icon;
       return <NavLink key={item.path} to={item.path} end={item.path.endsWith("/dashboard")}
         className={({ isActive }) => "nav-link" + (isActive ? " is-active" : "") + (item.ai ? " nav-link--ai" : "")} title={item.label}>
-        <span className="nav-link__icon"><Icon size={mobile ? 19 : 18} strokeWidth={1.8} /></span>
-        <span className="nav-link__label">{mobile ? item.shortLabel : item.label}</span>
+        {({ isActive }) => <>
+          {mobile && isActive ? <motion.span className="nav-link__active-glass" layoutId={`rk-${isStaff ? "staff" : "student"}-${mobile ? "mobile" : "sidebar"}-active`} transition={{ type: "spring", stiffness: 450, damping: 36, mass: 1 }} aria-hidden="true" /> : null}
+          <motion.span className="nav-link__icon" animate={{ scale: isActive && mobile && !item.ai ? 1.1 : 1 }} transition={{ type: "spring", stiffness: 450, damping: 36, mass: 0.8 }}><Icon size={mobile ? 21 : 18} strokeWidth={1.8} /></motion.span>
+          <span className="nav-link__label">{mobile ? item.shortLabel : item.label}</span>
+        </>}
       </NavLink>;
     })}
     {mobile && isStaff ? <div className="mobile-nav__more">
-      <button type="button" className={"nav-link" + (moreOpen ? " is-active" : "")} aria-expanded={moreOpen} aria-controls="staff-mobile-more-menu" onClick={() => setMoreOpen((open) => !open)}>
-        <span className="nav-link__icon"><Dots size={19} strokeWidth={1.8} /></span><span className="nav-link__label">Lainnya</span>
-      </button>
-      {moreOpen ? <div className="mobile-nav__more-menu" id="staff-mobile-more-menu" role="menu">
-        {secondaryItems.map((item) => { const Icon = item.icon; return <NavLink key={item.path} to={item.path} role="menuitem" className="mobile-nav__more-link"><Icon size={17} /><span>{item.label}</span></NavLink>; })}
-      </div> : null}
+      <motion.button type="button" className={"nav-link" + ((moreOpen || isSecondaryActive) ? " is-active" : "")} aria-expanded={moreOpen} aria-controls="staff-mobile-more-menu" onClick={() => setMoreOpen((open) => !open)} whileTap={{ scale: 0.96 }} transition={{ type: "spring", stiffness: 450, damping: 36 }}>
+        {(moreOpen || isSecondaryActive) ? <motion.span className="nav-link__active-glass" layoutId="rk-staff-mobile-active" transition={{ type: "spring", stiffness: 450, damping: 36, mass: 1 }} aria-hidden="true" /> : null}
+        <span className="nav-link__icon"><Dots size={21} strokeWidth={1.8} /></span><span className="nav-link__label">Lainnya</span>
+      </motion.button>
+      <AnimatePresence initial={false}>{moreOpen ? <motion.div className="mobile-nav__more-menu" id="staff-mobile-more-menu" initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.99 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
+        {secondaryItems.map((item) => { const Icon = item.icon; return <NavLink key={item.path} to={item.path} className="mobile-nav__more-link"><Icon size={17} /><span>{item.label}</span></NavLink>; })}
+      </motion.div> : null}</AnimatePresence>
     </div> : null}
   </nav>;
+  return mobile ? <GlassSurface className="mobile-nav__surface" radius="capsule" material="regular" appearance={theme} blur={10} refraction={22} bezel={14} specular={0.9} dispersion={0.08} interactive>{links}</GlassSurface> : links;
 }
 
 function useUnreadNotificationCount(onNewNotification: (item: AppNotification) => void) {
@@ -235,7 +243,7 @@ export function AppShell({ role }: { role: AppRole }) {
     <aside className="desktop-sidebar">
       <Link className="brand-link" to={root + "/dashboard"}><Brand /></Link>
       <p className="sidebar-caption">{role === "Student" ? "STUDENT WORKSPACE" : "STAFF SEKRETARIAT WORKSPACE"}</p>
-      <Navigation items={items} />
+      <Navigation items={items} theme={theme} />
       {role === "Staff Sekretariat" ? <><Link className="sidebar-secondary-link" to="/admin/schedules"><CalendarDays size={17} />Jadwal & pemeliharaan</Link><Link className="sidebar-secondary-link" to="/admin/data-imports"><FileSpreadsheet size={17} />Impor data kampus</Link></> : null}
       <div className="sidebar-footer"><span className="online-dot" />RuangKampus <span>Web</span></div>
     </aside>
@@ -264,11 +272,15 @@ export function AppShell({ role }: { role: AppRole }) {
         </div>
       </header>
       <main id="main-content" className="main-content" tabIndex={-1}>
-        {role === "Student" ? <div key={location.key} className="student-route-transition"><Outlet /></div> : <Outlet />}
+        <AnimatePresence mode="sync" initial={false}>
+          <motion.div key={location.pathname} className="route-transition" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
+            <Outlet />
+          </motion.div>
+        </AnimatePresence>
       </main>
       <footer className="desktop-footer">© {new Date().getFullYear()} RuangKampus · Campus facilities</footer>
     </div>
-    <div className="mobile-nav-shell"><Navigation items={items} mobile /></div>
+    <div className="mobile-nav-shell"><Navigation items={items} mobile theme={theme} /></div>
   </div>;
 }
 

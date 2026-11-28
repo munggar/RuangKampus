@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { useEffect, type ReactNode } from "react";
+import { MotionConfig } from "motion/react";
 import { useAuth } from "./auth";
 import { AppShell } from "./layout";
 import { BrandLogo, ToastProvider } from "./ui";
@@ -45,7 +46,7 @@ export function App() {
   if (loading) return <FullScreenLoading />;
 
   return (
-    <ToastProvider><Routes>
+    <MotionConfig reducedMotion="user"><ToastProvider><Routes>
       <Route path="/" element={<HomeRedirect />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -82,6 +83,6 @@ export function App() {
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
-    </Routes></ToastProvider>
+    </Routes></ToastProvider></MotionConfig>
   );
 }
