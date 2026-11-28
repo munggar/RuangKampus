@@ -75,3 +75,29 @@ The shared stylesheet includes desktop, tablet, and compact mobile rules. At 920
 ## Implementation boundaries
 
 Tokens live in `frontend/src/styles/tokens.css`; component and responsive rules live in `frontend/src/styles.css`. Typography package CSS is imported by `frontend/src/main.tsx`; UI icons come only from `@tabler/icons-react`. Official image assets remain in `frontend/public/brand/`. Route definitions, API behavior, authentication, reservation rules, form fields and submission logic, notification behavior, chatbot state, and theme persistence are not design-system concerns and must remain unchanged during visual work.
+
+
+## Full-application motion and Liquid Glass contract
+
+### Motion hierarchy
+- Navigation continuity: mobile active capsule and desktop active rail use a shared spring-layout indicator. The indicator moves between existing destinations; it does not change route definitions or visibility rules.
+- Route transitions: protected page content has a short exit/enter transition. Motion is limited to opacity and a small vertical offset; navigation remains usable and route state is not delayed beyond the transition. Reduced-motion uses an immediate state change.
+- Account and overflow menus: menus animate opacity/position on entry and exit. Exiting menus become inert and hidden from assistive technology while their exit frame completes; Escape, outside click, and focus restoration remain intact.
+- Control feedback: shared buttons use a restrained press scale, while icon and account controls receive a small pressed state. No action, API request, validation, or navigation waits for animation.
+- Dashboard first paint: existing summary cards and analytic sections enter with a brief 35ms stagger. Native progress bars reveal the current API-derived values; counts are never incremented or fabricated.
+- Loading: list skeletons use a subtle opacity pulse. Indefinite decorative motion is not added to static cards or background surfaces.
+
+### Duration and reduced-motion rules
+- Shared state transitions remain within the established 120–220ms range; the navigation active indicator uses a damped spring.
+- Dashboard stagger is confined to initial mount and does not replay on each data refresh.
+- The application-level MotionConfig reducedMotion="user" remains the global Motion policy. CSS also honours prefers-reduced-motion: reduce: entrance animations collapse to an effectively static state, progress animation is reduced, scroll becomes immediate, and pressed controls do not translate or scale.
+- Reduced-motion is treated as a product mode, not just a shorter duration. The content, active indicator, menu state, focus, and status feedback remain available without animation.
+
+### Liquid Glass material policy
+- glassy-liquid stays limited to the floating mobile navigation control. Its capsule surface has an opaque/frost fallback for browsers without backdrop filtering, prefers-reduced-transparency, and forced-colors.
+- Desktop sidebar, data cards, dashboard analytics, tables, forms, and primary operational content remain opaque for contrast and scanability. Existing restrained blur remains reserved for overlays and contextual popovers.
+- The UI does not depend on refraction, blur, hover, or parallax to expose an action or convey status. Tabler icons and text labels continue to identify actions.
+
+### QA gates
+- Browser QA checks dashboard stagger on both roles, account menu exit/removal, route transition under reduced-motion, all route/theme contrast, responsive widths, and existing workflows.
+- Any future animation must preserve keyboard focus, keyboard activation, interruption, and the reduced-motion static state.

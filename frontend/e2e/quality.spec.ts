@@ -70,6 +70,7 @@ test("keyboard: skip link, main landmark, account dropdown and Escape handling",
   await page.keyboard.press("Escape");
   await expect(accountTrigger).toHaveAttribute("aria-expanded", "false");
   await expect(accountTrigger).toBeFocused();
+  await expect(page.locator("#account-menu-dropdown")).toHaveCount(0);
 });
 
 test("keyboard: approval dialog traps focus and restores it after Escape", async ({ page }) => {
@@ -103,6 +104,48 @@ test("reduced motion preference is respected by the application styles", async (
     getComputedStyle(element).transitionDuration,
   );
   expect(Number.parseFloat(transitionDuration)).toBeLessThanOrEqual(0.00001);
+
+  const dashboardCardDuration = await page.locator(".student-overview-card").first().evaluate((element) =>
+    getComputedStyle(element).animationDuration,
+  );
+  expect(Number.parseFloat(dashboardCardDuration)).toBeLessThanOrEqual(0.00001);
+
+  await page.locator('.sidebar-nav .nav-link[href="/student/rooms"]').click();
+  await expect(page).toHaveURL(/\/student\/rooms$/);
+  await expect(page.locator(".route-transition")).toHaveCSS("opacity", "1");
+});
+
+test("dashboard motion staggers existing Admin and Student summary components", async ({ page }) => {
+  await installMockApi(page, "Student");
+  await page.goto("/student/dashboard");
+  await waitForPageReady(page);
+  const studentMotion = await page.locator(".student-overview-card").evaluateAll((elements) =>
+    elements.map((element) => ({
+      name: getComputedStyle(element).animationName,
+      delay: getComputedStyle(element).animationDelay,
+    })),
+  );
+  expect(studentMotion.length).toBeGreaterThanOrEqual(4);
+  expect(studentMotion.every((item) => item.name.includes("rk-dashboard-enter"))).toBe(true);
+  expect(studentMotion[3].delay).not.toBe(studentMotion[0].delay);
+
+  await installMockApi(page, "Staff Sekretariat");
+  await page.goto("/admin/dashboard");
+  await waitForPageReady(page);
+  const adminMotion = await page.locator(".admin-stat-card").evaluateAll((elements) =>
+    elements.map((element) => ({
+      name: getComputedStyle(element).animationName,
+      delay: getComputedStyle(element).animationDelay,
+    })),
+  );
+  expect(adminMotion.length).toBeGreaterThanOrEqual(4);
+  expect(adminMotion.every((item) => item.name.includes("rk-dashboard-enter"))).toBe(true);
+  expect(adminMotion[3].delay).not.toBe(adminMotion[0].delay);
+
+  const progressMotion = await page.locator(".admin-progress").first().evaluate((element) =>
+    getComputedStyle(element).animationName,
+  );
+  expect(progressMotion).toContain("rk-progress-track-enter");
 });
 
 test("performance: records navigation, paint, layout shift, long task and asset metrics", async ({ page }, testInfo) => {
