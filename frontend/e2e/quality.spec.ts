@@ -66,17 +66,28 @@ test("visual materials: glass stays on the control layer while operational data 
     const topbarStyle = topbar ? getComputedStyle(topbar) : null;
     const toolbarStyle = toolbar ? getComputedStyle(toolbar) : null;
     const cardStyle = roomCard ? getComputedStyle(roomCard) : null;
+    const backdropValue = (style: CSSStyleDeclaration | null) => {
+      if (!style) return "none";
+      // The production CSS pipeline emits the Safari/WebKit-prefixed declaration.
+      // Read both names because Chromium's CSSOM may expose the prefixed value separately.
+      const standard = style.getPropertyValue("backdrop-filter") || style.backdropFilter;
+      const webkit = style.getPropertyValue("-webkit-backdrop-filter")
+        || (style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter
+        || "";
+      return standard && standard !== "none" ? standard : webkit || standard || "none";
+    };
     return {
       reducedTransparency: window.matchMedia("(prefers-reduced-transparency: reduce)").matches,
+      forcedColors: window.matchMedia("(forced-colors: active)").matches,
       supportsBackdrop: CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)"),
-      glassBlur: topbarStyle?.backdropFilter || "none",
-      toolbarBlur: toolbarStyle?.backdropFilter || "none",
+      glassBlur: backdropValue(topbarStyle),
+      toolbarBlur: backdropValue(toolbarStyle),
       cardBackground: cardStyle?.backgroundColor || "",
-      cardBackdrop: cardStyle?.backdropFilter || "none",
+      cardBackdrop: backdropValue(cardStyle),
     };
   });
 
-  const shouldUseGlass = materials.supportsBackdrop && !materials.reducedTransparency;
+  const shouldUseGlass = materials.supportsBackdrop && !materials.reducedTransparency && !materials.forcedColors;
   if (shouldUseGlass) {
     expect(materials.glassBlur).toContain("blur");
     expect(materials.toolbarBlur).toContain("blur");
