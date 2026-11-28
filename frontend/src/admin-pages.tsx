@@ -247,7 +247,7 @@ export function AdminDashboardPage() {
             {statsError ? <Notice tone="error">{statsError}</Notice> : stats.length && topRoomCount > 0 ? <div className="admin-room-chart">
               {stats.slice(0, 5).map((item, index) => <div className="admin-room-chart__row" key={item.room_id}>
                 <span className="admin-room-chart__rank">{String(index + 1).padStart(2, "0")}</span>
-                <span className="admin-room-chart__name"><b>{item.room_name}</b><small>{item.building}</small></span>
+                <span className="admin-room-chart__name"><b>{item.room_name}</b>{cleanLocationLabel(item.building) ? <small>{cleanLocationLabel(item.building)}</small> : null}</span>
                 <progress className="admin-progress admin-progress--room" max={topRoomCount} value={item.reservation_count} aria-label={item.room_name + ": " + item.reservation_count + " reservasi disetujui atau selesai"} />
                 <strong>{item.reservation_count}</strong>
               </div>)}
@@ -262,7 +262,7 @@ export function AdminDashboardPage() {
           {pending.map((item) => <article className="admin-pending-row" key={item.id}>
             <div className="admin-pending-row__main">
               <div className="admin-pending-row__title"><b>{item.applicant?.name || "Mahasiswa"}</b><StatusBadge status={item.status} /></div>
-              <p>{item.room?.room_name || "Ruangan"} · {item.room?.building || "Lokasi kampus"}</p>
+              <p>{item.room?.room_name || "Ruangan"}{cleanLocationLabel(item.room?.building) ? " · " + cleanLocationLabel(item.room?.building) : ""}</p>
               <small>{formatDate(item.reservation_date)} · {formatTime(item.start_time)}–{formatTime(item.end_time)} WIB · {item.participant_count} peserta</small>
               <span className="admin-pending-row__purpose">{item.purpose}</span>
             </div>
@@ -296,7 +296,7 @@ export function AdminDashboardPage() {
                   <b>{item.room?.room_name || "Ruangan"}</b>
                   <span className={"reservation-monitor-state reservation-monitor-state--" + timing.kind}>{timing.title}</span>
                 </div>
-                <p>{item.applicant?.name || "Mahasiswa"} · {item.room?.building || "Lokasi kampus"}</p>
+                <p>{item.applicant?.name || "Mahasiswa"}{cleanLocationLabel(item.room?.building) ? " · " + cleanLocationLabel(item.room?.building) : ""}</p>
                 <small>{formatDate(item.reservation_date)} · {formatTime(item.start_time)}–{formatTime(item.end_time)} WIB · {item.participant_count} peserta</small>
                 {timing.kind === "active" && timing.urgent ? <p className="reservation-monitor-warning">Sisa waktu kurang dari 5 menit. Ingatkan mahasiswa untuk bersiap meninggalkan ruangan tepat waktu.</p> : null}
                 {timing.kind === "overdue" ? <p className="reservation-monitor-warning">Jadwal berakhir. Pastikan ruangan sudah dikosongkan. Reservasi tetap menahan ketersediaan ruang sampai Admin mengonfirmasi ruangan kosong.</p> : null}
@@ -432,7 +432,7 @@ export function AdminRequestsPage() {
         <div className="request-card__top"><div><b data-no-translate>{item.applicant?.name || "Mahasiswa"}</b><small data-no-translate>{item.applicant?.email || "Identitas pemohon"}</small></div><StatusBadge status={item.status} /></div>
         <small className="mono">RK-{item.id.slice(0, 8).toUpperCase()}</small>
         <h3 data-no-translate>{item.room?.room_name || "Ruangan"}</h3>
-        <p>{item.room?.building || "Lokasi kampus"} · {formatDate(item.reservation_date)} · {formatTime(item.start_time)}–{formatTime(item.end_time)} WIB</p>
+        <p>{[cleanLocationLabel(item.room?.building), formatDate(item.reservation_date), formatTime(item.start_time) + "–" + formatTime(item.end_time) + " WIB"].filter(Boolean).join(" · ")}</p>
         <p className="request-card__purpose"><span data-no-translate>{item.purpose}</span> · {item.participant_count} peserta</p>
         <div className="request-card__actions">
           <Link className="button button--secondary" to={"/admin/reservations/" + item.id}>Detail</Link>
@@ -666,7 +666,7 @@ export function AdminRoomsPage() {
           <div className="room-card__body">
             <div className="room-card__top"><StatusBadge status={room.room_status} /><span><Users size={14} />{room.capacity} orang{room.capacity_estimate ? " · estimasi " + room.capacity_estimate : ""}</span></div>
             <strong className="room-card__title">{room.room_name}</strong>
-            <p>{room.building}{room.floor ? " · Lantai " + room.floor : ""}</p>
+            <p>{[cleanLocationLabel(room.building), cleanLocationLabel(room.floor) ? "Lantai " + cleanLocationLabel(room.floor) : null].filter(Boolean).join(" · ")}</p>
             <div className="chip-list">{room.facilities.slice(0, 3).map((item) => <span key={item}>{item}</span>)}</div>
             <div className="room-card__actions">
               <Link className="button button--secondary" to={"/admin/rooms/" + room.id + "/edit"}><Edit3 size={15} />Edit</Link>
@@ -945,7 +945,7 @@ export function AdminSchedulesPage() {
     <div className="admin-schedule-forms">
     <form className="panel stack-form" onSubmit={create}>
       <h2>Tambah jadwal akademik</h2>
-      <Field label="Ruangan"><select value={roomId} onChange={(e) => setRoomId(e.target.value)} required><option value="">Pilih ruangan</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.room_name} · {room.building}</option>)}</select></Field>
+      <Field label="Ruangan"><select value={roomId} onChange={(e) => setRoomId(e.target.value)} required><option value="">Pilih ruangan</option>{rooms.map((room) => <option key={room.id} value={room.id}>{[room.room_name, cleanLocationLabel(room.building)].filter(Boolean).join(" · ")}</option>)}</select></Field>
       <Field label="Nama mata kuliah / kegiatan"><input value={course} onChange={(e) => setCourse(e.target.value)} maxLength={200} minLength={2} required /></Field>
       <Field label="Jenis jadwal"><select value={mode} onChange={(e) => setMode(e.target.value as "date" | "weekly")}><option value="date">Tanggal tertentu</option><option value="weekly">Berulang mingguan</option></select></Field>
       {mode === "date" ? <Field label="Tanggal"><input type="date" min={localToday()} value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
@@ -959,7 +959,7 @@ export function AdminSchedulesPage() {
     <form className="panel stack-form" onSubmit={createBlock}>
       <h2>Tambah periode pemeliharaan / tidak tersedia</h2>
       <p className="muted">Periode ini akan menjadi penghalang ketersediaan ruang pada tanggal dan waktu yang ditentukan.</p>
-      <Field label="Ruangan"><select value={roomId} onChange={(e) => setRoomId(e.target.value)} required><option value="">Pilih ruangan</option>{rooms.map((room) => <option key={room.id} value={room.id}>{room.room_name} · {room.building}</option>)}</select></Field>
+      <Field label="Ruangan"><select value={roomId} onChange={(e) => setRoomId(e.target.value)} required><option value="">Pilih ruangan</option>{rooms.map((room) => <option key={room.id} value={room.id}>{[room.room_name, cleanLocationLabel(room.building)].filter(Boolean).join(" · ")}</option>)}</select></Field>
       <Field label="Tanggal"><input type="date" min={localToday()} value={blockDate} onChange={(e) => setBlockDate(e.target.value)} required /></Field>
       <div className="form-grid form-grid--narrow">
         <Field label="Jam mulai"><input type="time" value={blockStart} onChange={(e) => setBlockStart(e.target.value)} required /></Field>
