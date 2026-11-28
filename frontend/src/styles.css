@@ -2477,3 +2477,5 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .app-shell--admin .admin-progress::-webkit-progress-value,
   .app-shell--admin .admin-progress::-moz-progress-bar { animation: none !important; }
 }
+
+:root[data-theme="dark"] .auth-hero__text .eyebrow { color: var(--brand-primary); }
