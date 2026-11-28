@@ -143,9 +143,9 @@ test("dashboard motion staggers existing Admin and Student summary components", 
   expect(adminMotion[3].delay).not.toBe(adminMotion[0].delay);
 
   const progressMotion = await page.locator(".admin-progress").first().evaluate((element) =>
-    getComputedStyle(element, "::-webkit-progress-value").animationName,
+    getComputedStyle(element).animationName,
   );
-  expect(progressMotion).toContain("rk-progress-reveal");
+  expect(progressMotion).toContain("rk-progress-track-enter");
 });
 
 test("performance: records navigation, paint, layout shift, long task and asset metrics", async ({ page }, testInfo) => {
