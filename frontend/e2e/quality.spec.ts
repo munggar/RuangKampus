@@ -110,6 +110,36 @@ test("brand and search controls adapt to dark mode without overlapping field con
   expect(visual.searchIconWidth).toBeGreaterThanOrEqual(19);
   expect(visual.searchPlaceholderOverflow).toBe("ellipsis");
 });
+ 
+test("search icon and placeholder keep separate space on a narrow mobile viewport", async ({ page }) => {
+  await installMockApi(page, "Student");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/student/rooms");
+  await waitForPageReady(page);
+
+  const geometry = await page.evaluate(() => {
+    const wrapper = document.querySelector<HTMLElement>(".input-with-icon");
+    const input = wrapper?.querySelector<HTMLInputElement>("input");
+    const icon = wrapper?.querySelector<SVGElement>("svg");
+    if (!wrapper || !input || !icon) return null;
+    const wrapperRect = wrapper.getBoundingClientRect();
+    const inputRect = input.getBoundingClientRect();
+    const iconRect = icon.getBoundingClientRect();
+    const style = getComputedStyle(input);
+    return {
+      viewportWidth: window.innerWidth,
+      wrapperWidth: wrapperRect.width,
+      textStart: inputRect.left + Number.parseFloat(style.paddingLeft),
+      textEnd: inputRect.right - Number.parseFloat(style.paddingRight),
+      iconRight: iconRect.right,
+    };
+  });
+
+  expect(geometry).not.toBeNull();
+  expect(geometry!.wrapperWidth).toBeLessThanOrEqual(geometry!.viewportWidth);
+  expect(geometry!.iconRight).toBeLessThan(geometry!.textStart);
+  expect(geometry!.textEnd).toBeGreaterThan(geometry!.textStart);
+});
 
 test("missing room location placeholders are not rendered in room details", async ({ page }) => {
   await installMockApi(page, "Student", {
