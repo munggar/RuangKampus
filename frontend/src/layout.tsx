@@ -13,7 +13,7 @@ import { useAuth } from "./auth";
 import { notificationApi } from "./api";
 import type { AppNotification, AppRole } from "./types";
 import { BrandLogo, initialsFromName, useToast } from "./ui";
-import { LanguageSwitch } from "./i18n";
+import { LanguageSwitch, useLanguage } from "./i18n";
 
 interface NavigationItem {
   label: string; shortLabel: string; path: string; icon: typeof LayoutDashboard; ai?: boolean;
@@ -71,7 +71,9 @@ function CampusClock() {
   }).formatToParts(now);
   const timePart = (type: string) => timeParts.find((part) => part.type === type)?.value || "00";
   const time = timePart("hour") + ":" + timePart("minute") + ":" + timePart("second");
-  const date = new Intl.DateTimeFormat("id-ID", {
+  const { language } = useLanguage();
+  const dateLocale = language === "en" ? "en-US" : "id-ID";
+  const date = new Intl.DateTimeFormat(dateLocale, {
     timeZone: "Asia/Jakarta", weekday: "short", day: "2-digit", month: "short",
   }).format(now);
   return <div className="campus-clock" aria-label={"Waktu kampus WIB " + time}>
@@ -267,13 +269,26 @@ export function AppShell({ role }: { role: AppRole }) {
             <button ref={accountTriggerRef} className="account-trigger" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="account-menu-dropdown">
               <span className="avatar">{initials}</span><span className="account-trigger__name"><b>{name}</b><small>{role === "Student" ? "Mahasiswa" : "Staff Sekretariat"}</small></span><ChevronDown size={15} />
             </button>
-            {menuOpen ? <div id="account-menu-dropdown" className="account-dropdown" role="menu"><Link role="menuitem" to={root + "/profile"} onClick={() => setMenuOpen(false)}>Profil akun</Link><button role="menuitem" type="button" onClick={() => { setMenuOpen(false); void handleLogout(); }}><LogOut size={15} />Keluar</button></div> : null}
+            <AnimatePresence initial={false}>
+              {menuOpen ? <motion.div
+                id="account-menu-dropdown"
+                className="account-dropdown"
+                role="menu"
+                initial={{ opacity: 0, y: -5, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.99 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Link role="menuitem" to={root + "/profile"} onClick={() => setMenuOpen(false)}>Profil akun</Link>
+                <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); void handleLogout(); }}><LogOut size={15} />Keluar</button>
+              </motion.div> : null}
+            </AnimatePresence>
           </div>
         </div>
       </header>
       <main id="main-content" className="main-content" tabIndex={-1}>
         <AnimatePresence mode="sync" initial={false}>
-          <motion.div key={location.pathname} className="route-transition" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
+          <motion.div key={location.pathname} className="route-transition" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
             <Outlet />
           </motion.div>
         </AnimatePresence>

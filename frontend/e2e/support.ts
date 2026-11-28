@@ -518,6 +518,19 @@ export async function waitForPageReady(page: Page) {
       image.decode().catch(() => undefined),
     ));
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const entranceSelector = [
+      ".route-transition",
+      ".route-transition > .page-stack > *",
+      ".auth-layout > .auth-hero",
+      ".auth-layout > .auth-panel",
+    ].join(", ");
+    const entranceAnimations = Array.from(document.querySelectorAll<HTMLElement>(entranceSelector))
+      .flatMap((element) => element.getAnimations())
+      .filter((animation) => {
+        const timing = animation.effect?.getComputedTiming();
+        return timing?.iterations !== Infinity && typeof timing?.duration === "number" && timing.duration <= 650;
+      });
+    await Promise.all(entranceAnimations.map((animation) => animation.finished.catch(() => undefined)));
   });
 }
 

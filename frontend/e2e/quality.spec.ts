@@ -53,6 +53,35 @@ for (const screen of SCREEN_ROUTES) {
   }
 }
 
+test("visual materials: glass stays on the control layer while operational data remains opaque", async ({ page }) => {
+  await installMockApi(page, "Staff Sekretariat");
+  await page.addInitScript(() => window.localStorage.setItem("rk-theme", "light"));
+  await page.goto("/admin/rooms");
+  await waitForPageReady(page);
+
+  const materials = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const topbar = document.querySelector<HTMLElement>(".topbar");
+    const toolbar = document.querySelector<HTMLElement>(".list-toolbar");
+    const roomCard = document.querySelector<HTMLElement>(".room-card");
+    const getStyle = (element: HTMLElement | null) => element ? getComputedStyle(element) : null;
+    const topbarStyle = getStyle(topbar);
+    const toolbarStyle = getStyle(toolbar);
+    const cardStyle = getStyle(roomCard);
+    return {
+      glassBlur: topbarStyle?.backdropFilter || "",
+      toolbarBlur: toolbarStyle?.backdropFilter || "",
+      cardBackground: cardStyle?.backgroundColor || "",
+      cardBackdrop: cardStyle?.backdropFilter || "none",
+    };
+  });
+
+  expect(materials.glassBlur).toContain("blur");
+  expect(materials.toolbarBlur).toContain("blur");
+  expect(materials.cardBackground).not.toBe("transparent");
+  expect(materials.cardBackdrop).toBe("none");
+});
+
 test("keyboard: skip link, main landmark, account dropdown and Escape handling", async ({ page }) => {
   await installMockApi(page, "Student");
   await page.goto("/student/dashboard");
