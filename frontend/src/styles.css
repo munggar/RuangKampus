@@ -1985,14 +1985,13 @@ button, a, input, select, textarea { touch-action: manipulation; }
 }
 .brand-lockup__mark {
   display: block;
-  object-fit: contain;
-  background: transparent !important;
-  box-shadow: none !important;
   width: 42px;
   height: 42px;
   flex: 0 0 42px;
   object-fit: contain;
-  background: transparent;
+  background: transparent !important;
+  border: 0;
+  box-shadow: none !important;
 }
 .brand-lockup__words {
   display: flex;
@@ -2027,11 +2026,11 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .input-with-icon { width: 100%; min-width: 0; }
 .input-with-icon > svg {
   z-index: 1;
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px;
-  flex: 0 0 18px;
-  left: 13px;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px;
+  flex: 0 0 20px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -2053,7 +2052,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   width: 22px !important;
   height: 22px !important;
   min-width: 22px;
-  flex: 0 0 20px;
+  flex: 0 0 22px;
   margin-top: 1px;
 }
 
