@@ -430,7 +430,7 @@ export function BookingPage() {
     <div className="booking-layout">
       <form className="panel stack-form" onSubmit={(event) => { event.preventDefault(); if (availability?.available) setConfirmOpen(true); else void checkAvailability(); }}>
         <h2>Detail kegiatan</h2>
-        <div className="selected-room"><span className="eyebrow">RUANGAN PILIHAN</span><strong data-no-translate>{room.room_name}</strong><span>{[cleanLocationLabel(room.building), room.floor ? "Lantai " + room.floor : null, "Kapasitas " + room.capacity + " orang" + (room.capacity_estimate ? " (estimasi " + room.capacity_estimate + ")" : "")].filter(Boolean).join(" · ")}</span></div>
+        <div className="selected-room"><span className="eyebrow">RUANGAN PILIHAN</span><strong data-no-translate>{room.room_name}</strong><span>{[cleanLocationLabel(room.building), cleanLocationLabel(room.floor) ? "Lantai " + cleanLocationLabel(room.floor) : null, "Kapasitas " + room.capacity + " orang" + (room.capacity_estimate ? " (estimasi " + room.capacity_estimate + ")" : "")].filter(Boolean).join(" · ")}</span></div>
         <div className="form-grid">
           <Field label="Tanggal"><input type="date" min={localToday()} value={date} onChange={(e) => { setDate(e.target.value); setAvailability(null); }} required /></Field>
           <Field label="Jumlah peserta"><input type="number" min="1" max={room.capacity} value={participants} onChange={(e) => { setParticipants(e.target.value); setAvailability(null); }} required /></Field>
@@ -459,7 +459,7 @@ export function BookingPage() {
       <aside className="panel booking-summary">
         <h2>Ringkasan pilihan</h2>
         <strong data-no-translate>{room.room_name}</strong>
-        <span>{cleanLocationLabel(room.building) || cleanLocationLabel(room.location_description) || (room.floor ? "Lantai " + room.floor : "")}</span>
+        <span>{cleanLocationLabel(room.building) || cleanLocationLabel(room.location_description) || (cleanLocationLabel(room.floor) ? "Lantai " + cleanLocationLabel(room.floor) : "")}</span>
         <div className="summary-line"><span>Tanggal</span><b>{date ? formatDate(date) : "—"}</b></div>
         <div className="summary-line"><span>Waktu</span><b>{start && end ? start + "–" + end + " WIB" : "—"}</b></div>
         <div className="summary-line"><span>Peserta</span><b>{participants || "—"} orang</b></div>
