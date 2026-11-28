@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { GlassSurface } from "glassy-liquid/react";
 import {
   IconBell as Bell, IconBuilding as Building2, IconCalendar as CalendarDays,
@@ -61,6 +61,7 @@ function useTheme() {
   return { theme, setTheme: setThemeState };
 }
 function CampusClock() {
+  const { language } = useLanguage();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -71,7 +72,6 @@ function CampusClock() {
   }).formatToParts(now);
   const timePart = (type: string) => timeParts.find((part) => part.type === type)?.value || "00";
   const time = timePart("hour") + ":" + timePart("minute") + ":" + timePart("second");
-  const { language } = useLanguage();
   const dateLocale = language === "en" ? "en-US" : "id-ID";
   const date = new Intl.DateTimeFormat(dateLocale, {
     timeZone: "Asia/Jakarta", weekday: "short", day: "2-digit", month: "short",
@@ -105,6 +105,10 @@ function Navigation({ items, mobile = false, theme = "light" }: { items: Navigat
   const isStaff = items.some((item) => item.path === "/admin/dashboard");
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const indicatorTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 450, damping: 36, mass: 0.9 };
   useEffect(() => { setMoreOpen(false); }, [location.pathname]);
   useEffect(() => {
     if (!moreOpen) return;
@@ -124,18 +128,34 @@ function Navigation({ items, mobile = false, theme = "light" }: { items: Navigat
       return <NavLink key={item.path} to={item.path} end={item.path.endsWith("/dashboard")}
         className={({ isActive }) => "nav-link" + (isActive ? " is-active" : "") + (item.ai ? " nav-link--ai" : "")} title={item.label}>
         {({ isActive }) => <>
-          {mobile && isActive ? <motion.span className="nav-link__active-glass" layoutId={`rk-${isStaff ? "staff" : "student"}-${mobile ? "mobile" : "sidebar"}-active`} transition={{ type: "spring", stiffness: 450, damping: 36, mass: 1 }} aria-hidden="true" /> : null}
-          <motion.span className="nav-link__icon" animate={{ scale: isActive && mobile && !item.ai ? 1.1 : 1 }} transition={{ type: "spring", stiffness: 450, damping: 36, mass: 0.8 }}><Icon size={mobile ? 21 : 18} strokeWidth={1.8} /></motion.span>
+          {isActive ? <motion.span
+            className={mobile ? "nav-link__active-glass" : "nav-link__desktop-active-indicator"}
+            layoutId={mobile
+              ? `rk-${isStaff ? "staff" : "student"}-mobile-active`
+              : `rk-${isStaff ? "staff" : "student"}-desktop-active`}
+            transition={indicatorTransition}
+            aria-hidden="true"
+          /> : null}
+          <motion.span
+            className="nav-link__icon"
+            animate={prefersReducedMotion ? { scale: 1 } : { scale: isActive && mobile && !item.ai ? 1.1 : 1 }}
+            transition={indicatorTransition}
+          ><Icon size={mobile ? 21 : 18} strokeWidth={1.8} /></motion.span>
           <span className="nav-link__label">{mobile ? item.shortLabel : item.label}</span>
         </>}
       </NavLink>;
     })}
     {mobile && isStaff ? <div className="mobile-nav__more">
-      <motion.button type="button" className={"nav-link" + ((moreOpen || isSecondaryActive) ? " is-active" : "")} aria-expanded={moreOpen} aria-controls="staff-mobile-more-menu" onClick={() => setMoreOpen((open) => !open)} whileTap={{ scale: 0.96 }} transition={{ type: "spring", stiffness: 450, damping: 36 }}>
-        {(moreOpen || isSecondaryActive) ? <motion.span className="nav-link__active-glass" layoutId="rk-staff-mobile-active" transition={{ type: "spring", stiffness: 450, damping: 36, mass: 1 }} aria-hidden="true" /> : null}
+      <motion.button type="button" className={"nav-link" + ((moreOpen || isSecondaryActive) ? " is-active" : "")} aria-expanded={moreOpen} aria-controls="staff-mobile-more-menu" onClick={() => setMoreOpen((open) => !open)} whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }} transition={indicatorTransition}>
+        {(moreOpen || isSecondaryActive) ? <motion.span className="nav-link__active-glass" layoutId="rk-staff-mobile-active" transition={indicatorTransition} aria-hidden="true" /> : null}
         <span className="nav-link__icon"><Dots size={21} strokeWidth={1.8} /></span><span className="nav-link__label">Lainnya</span>
       </motion.button>
-      <AnimatePresence initial={false}>{moreOpen ? <motion.div className="mobile-nav__more-menu" id="staff-mobile-more-menu" initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.99 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
+      <AnimatePresence initial={false}>{moreOpen ? <motion.div className="mobile-nav__more-menu" id="staff-mobile-more-menu"
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 4, scale: 0.99 }}
+        transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+      >
         {secondaryItems.map((item) => { const Icon = item.icon; return <NavLink key={item.path} to={item.path} className="mobile-nav__more-link"><Icon size={17} /><span>{item.label}</span></NavLink>; })}
       </motion.div> : null}</AnimatePresence>
     </div> : null}
@@ -194,11 +214,36 @@ function useUnreadNotificationCount(onNewNotification: (item: AppNotification) =
   return unreadCount;
 }
 
+function AccountDropdown({ id, root, onClose, onLogout }: {
+  id: string;
+  root: string;
+  onClose: () => void;
+  onLogout: () => void;
+}) {
+  const isPresent = useIsPresent();
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  return <motion.div
+    id={id}
+    className="account-dropdown"
+    role="menu"
+    aria-hidden={!isPresent}
+    inert={!isPresent}
+    initial={prefersReducedMotion ? false : { opacity: 0, y: -5, scale: 0.985 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -3, scale: 0.99 }}
+    transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+  >
+    <Link role="menuitem" to={root + "/profile"} onClick={onClose}>Profil akun</Link>
+    <button role="menuitem" type="button" onClick={() => { onClose(); onLogout(); }}><LogOut size={15} />Keluar</button>
+  </motion.div>;
+}
+
 export function AppShell({ role }: { role: AppRole }) {
   const { user, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const prefersReducedMotion = useReducedMotion() ?? false;
   const items = useMemo(() => navigationFor(role), [role]);
   const [menuOpen, setMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -270,25 +315,21 @@ export function AppShell({ role }: { role: AppRole }) {
               <span className="avatar">{initials}</span><span className="account-trigger__name"><b>{name}</b><small>{role === "Student" ? "Mahasiswa" : "Staff Sekretariat"}</small></span><ChevronDown size={15} />
             </button>
             <AnimatePresence initial={false}>
-              {menuOpen ? <motion.div
-                id="account-menu-dropdown"
-                className="account-dropdown"
-                role="menu"
-                initial={{ opacity: 0, y: -5, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -4, scale: 0.99 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <Link role="menuitem" to={root + "/profile"} onClick={() => setMenuOpen(false)}>Profil akun</Link>
-                <button role="menuitem" type="button" onClick={() => { setMenuOpen(false); void handleLogout(); }}><LogOut size={15} />Keluar</button>
-              </motion.div> : null}
+              {menuOpen ? <AccountDropdown id="account-menu-dropdown" root={root} onClose={() => setMenuOpen(false)} onLogout={() => { void handleLogout(); }} /> : null}
             </AnimatePresence>
           </div>
         </div>
       </header>
       <main id="main-content" className="main-content" tabIndex={-1}>
-        <AnimatePresence mode="sync" initial={false}>
-          <motion.div key={location.pathname} className="route-transition" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
+        <AnimatePresence mode={prefersReducedMotion ? "sync" : "wait"} initial={false}>
+          <motion.div
+            key={location.pathname}
+            className="route-transition"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -3 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
             <Outlet />
           </motion.div>
         </AnimatePresence>
