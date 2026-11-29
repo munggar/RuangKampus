@@ -676,12 +676,6 @@ export function ProfilePage({ role }: { role: AppRole }) {
   const [phone, setPhone] = useState(user?.phone || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [theme, setTheme] = useState<"light" | "dark">(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-  useEffect(() => {
-    const syncTheme = () => setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-    window.addEventListener("rk-theme-change", syncTheme);
-    return () => window.removeEventListener("rk-theme-change", syncTheme);
-  }, []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const { notify } = useToast();
@@ -716,12 +710,6 @@ export function ProfilePage({ role }: { role: AppRole }) {
     finally { setSaving(false); }
   }
 
-  function changeTheme(next: "light" | "dark") {
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem("rk-theme", next);
-    window.dispatchEvent(new Event("rk-theme-change"));
-  }
   const initials = initialsFromName(profile?.name);
 
   return <div className="page-stack">
@@ -742,13 +730,6 @@ export function ProfilePage({ role }: { role: AppRole }) {
         <Button type="submit" disabled={saving}>{saving ? "Menyimpan…" : "Simpan perubahan"}</Button>
       </form>
       <div className="stack-form">
-        <section className="panel">
-          <h2>Tampilan</h2><p className="muted">Pilih mode terang atau gelap.</p>
-          <div className="segmented-tabs theme-selector">
-            <button type="button" className={theme === "light" ? "is-active" : ""} aria-pressed={theme === "light"} onClick={() => changeTheme("light")}>☀ Terang</button>
-            <button type="button" className={theme === "dark" ? "is-active" : ""} aria-pressed={theme === "dark"} onClick={() => changeTheme("dark")}>◐ Gelap</button>
-          </div>
-        </section>
         <form className="panel stack-form" onSubmit={savePassword}>
           <h2>Ubah password</h2>
           <Field label="Password saat ini"><input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required /></Field>

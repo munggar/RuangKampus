@@ -130,10 +130,11 @@ test("theme: toggling persists across navigation and public auth uses stored the
   await page.goto("/student/dashboard");
   await waitForPageReady(page);
 
-  const themeButton = page.getByRole("button", { name: "Aktifkan mode gelap" });
+  await page.locator(".account-trigger").click();
+  const themeButton = page.locator(".account-dropdown__theme");
   await themeButton.click();
+  await expect(themeButton).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
-  await expect(page.getByRole("button", { name: "Aktifkan mode terang" })).toBeVisible();
 
   await page.getByRole("link", { name: "Rooms", exact: true }).click();
   await waitForPageReady(page);
@@ -159,3 +160,34 @@ test("theme: toggling persists across navigation and public auth uses stored the
   expect(authTheme.colorScheme).toBe("dark");
   expect(authTheme.background).toBe(authTheme.expectedBackground);
 });
+
+for (const [role, path] of [["Student", "/student/dashboard"], ["Staff Sekretariat", "/admin/dashboard"]] as const) {
+  test("account dropdown preferences fit small screens for " + role, async ({ page }) => {
+    await installMockApi(page, role);
+    await page.addInitScript(() => {
+      localStorage.setItem("rk-language", "id");
+      localStorage.setItem("rk-theme", "light");
+    });
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(path);
+      await waitForPageReady(page);
+      await page.locator(".account-trigger").click();
+      const dropdown = page.locator(".account-dropdown");
+      await expect(dropdown).toBeVisible();
+      const bounds = await dropdown.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, viewport: window.innerWidth };
+      });
+      expect(bounds.left).toBeGreaterThanOrEqual(0);
+      expect(bounds.right).toBeLessThanOrEqual(bounds.viewport);
+      await expect(dropdown.locator('.language-switch button[title="Bahasa Indonesia"]')).toHaveAttribute("aria-pressed", "true");
+      await dropdown.locator('.language-switch button[title="English"]').click();
+      await expect(dropdown.locator('.language-switch button[title="English"]')).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe("en");
+      await dropdown.locator(".account-dropdown__theme").click();
+      await expect(dropdown.locator(".account-dropdown__theme")).toHaveAttribute("aria-pressed", "true");
+      await page.locator(".account-trigger").click();
+    }
+  });
+}

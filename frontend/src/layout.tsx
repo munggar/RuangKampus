@@ -81,10 +81,7 @@ function CampusClock() {
     <span><small>Waktu kampus · WIB · {date}</small><strong>{time}</strong></span>
   </div>;
 }
-function ThemeButton({ theme, toggle }: { theme: "light" | "dark"; toggle: () => void }) {
-  const dark = theme === "dark";
-  return <button className="icon-button" type="button" onClick={toggle} aria-label={dark ? "Aktifkan mode terang" : "Aktifkan mode gelap"} aria-pressed={dark}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>;
-}
+
 function pageLabel(path: string, role: AppRole) {
   const root = role === "Student" ? "/student" : "/admin";
   if (/^\/student\/rooms\/[^/]+\/book$/.test(path)) return "Ajukan reservasi";
@@ -214,18 +211,21 @@ function useUnreadNotificationCount(onNewNotification: (item: AppNotification) =
   return unreadCount;
 }
 
-function AccountDropdown({ id, root, onClose, onLogout }: {
+function AccountDropdown({ id, root, onClose, onLogout, theme, onToggleTheme }: {
   id: string;
   root: string;
   onClose: () => void;
   onLogout: () => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
 }) {
   const isPresent = useIsPresent();
   const prefersReducedMotion = useReducedMotion() ?? false;
   return <motion.div
     id={id}
     className="account-dropdown"
-    role="menu"
+    role="dialog"
+    aria-label="Pengaturan akun"
     aria-hidden={!isPresent}
     inert={!isPresent}
     initial={prefersReducedMotion ? false : { opacity: 0, y: -5, scale: 0.985 }}
@@ -233,8 +233,20 @@ function AccountDropdown({ id, root, onClose, onLogout }: {
     exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: -3, scale: 0.99 }}
     transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
   >
-    <Link role="menuitem" to={root + "/profile"} onClick={onClose}>Profil akun</Link>
-    <button role="menuitem" type="button" onClick={() => { onClose(); onLogout(); }}><LogOut size={15} />Keluar</button>
+    <Link className="account-dropdown__profile" to={root + "/profile"} onClick={onClose}><UserRound size={16} aria-hidden="true" />Profil akun</Link>
+    <div className="account-dropdown__section">
+      <span className="account-dropdown__label">Bahasa / Language</span>
+      <LanguageSwitch className="language-switch--account" />
+    </div>
+    <div className="account-dropdown__section">
+      <span className="account-dropdown__label">Tema tampilan</span>
+      <button className="account-dropdown__theme" type="button" onClick={onToggleTheme} aria-pressed={theme === "dark"}>
+        {theme === "dark" ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+        <span>{theme === "dark" ? "Mode terang" : "Mode gelap"}</span>
+        <span className={"theme-switch" + (theme === "dark" ? " is-on" : "")} aria-hidden="true"><i /></span>
+      </button>
+    </div>
+    <button className="account-dropdown__logout" type="button" onClick={() => { onClose(); onLogout(); }}><LogOut size={15} aria-hidden="true" />Keluar</button>
   </motion.div>;
 }
 
@@ -299,8 +311,6 @@ export function AppShell({ role }: { role: AppRole }) {
         <Link className="mobile-brand" to={root + "/dashboard"}><Brand /></Link>
         <div className="topbar-page"><span>{role === "Student" ? "STUDENT PORTAL" : "ADMINISTRATION"}</span><strong>{pageLabel(location.pathname, role)}</strong></div>
         <div className="topbar-actions">
-          <LanguageSwitch />
-          <ThemeButton theme={theme} toggle={() => setTheme(theme === "dark" ? "light" : "dark")} />
           <Link
             className="icon-button notification-link"
             to={root + "/notifications"}
@@ -315,7 +325,7 @@ export function AppShell({ role }: { role: AppRole }) {
               <span className="avatar">{initials}</span><span className="account-trigger__name"><b>{name}</b><small>{role === "Student" ? "Mahasiswa" : "Staff Sekretariat"}</small></span><ChevronDown size={15} />
             </button>
             <AnimatePresence initial={false}>
-              {menuOpen ? <AccountDropdown id="account-menu-dropdown" root={root} onClose={() => setMenuOpen(false)} onLogout={() => { void handleLogout(); }} /> : null}
+              {menuOpen ? <AccountDropdown id="account-menu-dropdown" root={root} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} onClose={() => setMenuOpen(false)} onLogout={() => { void handleLogout(); }} /> : null}
             </AnimatePresence>
           </div>
         </div>

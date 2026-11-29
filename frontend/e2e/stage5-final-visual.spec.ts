@@ -8,6 +8,7 @@ test("Stage 5 final route matrix across roles, themes, and representative viewpo
     { width: 1280, height: 800, label: "laptop-1280" },
     { width: 768, height: 1024, label: "tablet-768" },
     { width: 390, height: 844, label: "mobile-390" },
+    { width: 320, height: 800, label: "mobile-320" },
   ];
   const themes = ["light", "dark"] as const;
 
