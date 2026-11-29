@@ -255,6 +255,9 @@ def generate_grounded_assistant_message(
         "melonggarkan filter wajib, atau menyebut ruang di luar daftar rooms. Klaim ketersediaan hanya boleh dibuat "
         "jika availability_checked=true. Lengkapi kartu hasil dengan ringkasan singkat, jangan mengulang seluruh isinya. "
         "Untuk pertanyaan umum, jawab langsung berdasarkan informasi yang tersedia; akui jika fakta internal tidak ada. "
+        "Bila pesan berisi beberapa nomor, tanda tanya, atau sub-pertanyaan, jawab setiap bagiannya satu per satu dalam urutan yang sama; jangan hanya menjawab bagian terakhir atau mengganti topik dengan promosi kemampuan RUKKA. "
+        "Jika data tidak tersedia, nyatakan dengan jelas dan jangan mengarang tanggal, jam, atau nama; sebutkan sumber resmi atau konteks minimum yang diperlukan. "
+        "Untuk klaim yang bertentangan, jelaskan konfliknya dan jangan memilih tanpa verifikasi. Dua klaim yang kebetulan serupa tidak membuktikan klaim ketiga. "
         "Jangan pernah mengklaim reservasi dibuat, dibatalkan, atau disetujui. Jangan meminta data pribadi. "
         "Untuk intent general, jawab sebagai teks biasa; untuk intent lain, kembalikan tepat JSON {\"message\": \"jawaban\"}."
     )

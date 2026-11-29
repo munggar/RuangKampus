@@ -65,6 +65,23 @@ def compose_general_fallback(message: str, matched_rule: str | None = None) -> s
     )
 
 
+def is_unavailable_or_private_query(message: str, matched_rule: str | None = None) -> bool:
+    """Keep questions needing inaccessible campus/personal facts on the honest fallback path."""
+    text = " ".join(message.casefold().split())
+    if matched_rule == "ACADEMIC_SCHEDULE_LOOKUP":
+        return True
+    patterns = (
+        ("whatsapp", "pesan wa", "isi pesan", "chat dosen"),
+        ("ipk", "nilai saya", "nilai tertinggi", "mahasiswa terbaik", "ranking mahasiswa"),
+        ("berbohong", "bohong", "siapa yang berbohong"),
+    )
+    if any(any(term in text for term in group) for group in patterns):
+        return True
+    return any(term in text for term in ("di toilet", "di kamar kecil", "toilet kampus")) and any(
+        term in text for term in ("berapa", "jumlah", "mahasiswa", "orang", "saat ini")
+    )
+
+
 def compose_intent_response(intent: str, response_variant: str | None = None) -> str:
     """Create concise, casual text; all factual outputs must come from backend data."""
     if intent == "RESERVATION_HELP":

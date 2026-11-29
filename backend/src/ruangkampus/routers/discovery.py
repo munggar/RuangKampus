@@ -42,6 +42,7 @@ from ruangkampus.services.assistant_response import (
     compose_reservation_result,
     compose_room_detail,
     compose_search_result,
+    is_unavailable_or_private_query,
 )
 from ruangkampus.services.assistant_analytics import record_assistant_outcome
 from ruangkampus.services.assistant_adaptive_learning import get_adaptive_learning_preferences
@@ -845,7 +846,10 @@ def _intent_only_response(
     base_message = message_override or detection.clarification_message or _intent_response_message(detection.intent, detection.response_variant)
     if detection.intent == "OUT_OF_SCOPE" and message_override is None and not detection.clarification_message:
         base_message = compose_general_fallback(payload.message, detection.matched_rule)
-    if ai_fallback_used:
+    if ai_fallback_used or (
+        detection.intent == "OUT_OF_SCOPE"
+        and is_unavailable_or_private_query(payload.message, detection.matched_rule)
+    ):
         final_message, ai_response_used = base_message, False
     else:
         final_message, ai_response_used = _maybe_generate_ai_message(
