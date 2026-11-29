@@ -41,6 +41,10 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+## Visual system
+
+The interface uses the shared semantic theme tokens in `src/styles/tokens.css`, Motion for purposeful transitions, and `glassy-liquid` for the floating mobile navigation. Glass effects are scoped to navigation, toolbars, menus, dialogs and transient feedback; tables, forms, room inventory and approval data retain opaque surfaces. Reduced-motion, reduced-transparency and forced-colors fallbacks are supported.
+
 ## Features and architecture
 
 - `src/api.ts`: versioned REST client and response handling.

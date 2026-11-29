@@ -46,5 +46,58 @@
       @media (prefers-reduced-motion: reduce) { .boot-splash__spinner { animation-duration: 2.5s; } }
     </style>
     <script type="module" src="/src/main.tsx"></script>
+  
+    <style>
+      /* Runtime HTML CSS: keep modern-standard backdrop-filter in the built output.
+         The CSS bundler currently emits only the WebKit alias from the source sheet. */
+      @supports (backdrop-filter: blur(1px)) {
+        .topbar {
+          backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+        }
+        .list-toolbar {
+          backdrop-filter: blur(14px) saturate(150%);
+        }
+        .account-dropdown {
+          backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+        }
+        .modal-backdrop {
+          backdrop-filter: blur(6px);
+        }
+        .modal-card {
+          backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+        }
+        .floating-toast {
+          backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+        }
+        .assistant-compose {
+          backdrop-filter: blur(16px) saturate(160%);
+        }
+        .mobile-nav__more-menu {
+          backdrop-filter: blur(24px) saturate(160%);
+        }
+      }
+      @media (max-width: 680px) {
+        @supports (backdrop-filter: blur(1px)) {
+          .modal-backdrop {
+            backdrop-filter: blur(3px);
+          }
+        }
+      }
+      @media (prefers-reduced-transparency: reduce) {
+        .topbar, .list-toolbar, .account-dropdown, .modal-backdrop, .modal-card,
+        .floating-toast, .assistant-compose, .mobile-nav__more-menu {
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+      }
+      @media (forced-colors: active) {
+        .topbar, .list-toolbar, .account-dropdown, .modal-backdrop, .modal-card,
+        .floating-toast, .assistant-compose, .mobile-nav__more-menu {
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+      }
+    </style>
+
   </body>
 </html>

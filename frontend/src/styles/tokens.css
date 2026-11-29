@@ -45,6 +45,10 @@
   --glass-background: rgba(255, 255, 255, 0.96);
   --glass-border: rgba(220, 226, 229, 0.96);
   --glass-highlight: rgba(255, 255, 255, 0.82);
+  --glass-surface: rgba(255, 255, 255, 0.86);
+  --glass-surface-strong: rgba(255, 255, 255, 0.94);
+  --glass-outline: rgba(255, 255, 255, 0.76);
+  --glass-blur: 18px;
   --glass-shadow: 0 8px 28px rgba(20, 37, 54, 0.1);
 
   --focus-ring: 0 0 0 3px rgba(0, 90, 156, 0.22);
@@ -105,11 +109,11 @@
   --surface-elevated: #202b38;
   --surface-input: #161f2a;
   --surface-muted: #1b2632;
-  /* The supplied wordmark has dark lettering; keep its integrated brand panel light in both themes. */
-  --surface-brand-identity: #eaf1f6;
-  --text-brand-identity: #17314a;
-  --text-brand-identity-secondary: #536a80;
-  --border-brand-identity: #d6e1e9;
+  /* Dark theme keeps the auth brand panel and wordmark high-contrast. */
+  --surface-brand-identity: #101923;
+  --text-brand-identity: #f2f5f8;
+  --text-brand-identity-secondary: #b8c4cf;
+  --border-brand-identity: #2b3948;
 
   --text-primary: #f2f5f8;
   --text-secondary: #b8c4cf;
@@ -133,6 +137,10 @@
   --glass-background: rgba(16, 25, 35, 0.97);
   --glass-border: rgba(43, 57, 72, 0.96);
   --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-surface: rgba(16, 25, 35, 0.82);
+  --glass-surface-strong: rgba(22, 31, 42, 0.95);
+  --glass-outline: rgba(255, 255, 255, 0.12);
+  --glass-blur: 18px;
   --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
   --focus-ring: 0 0 0 3px rgba(119, 184, 229, 0.3);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18);

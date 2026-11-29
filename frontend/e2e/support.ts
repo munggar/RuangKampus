@@ -174,9 +174,9 @@ export type MockApiResult = {
   unmatched: string[];
 };
 
-export async function installMockApi(page: Page, initialRole: NullableRole): Promise<MockApiResult> {
+export async function installMockApi(page: Page, initialRole: NullableRole, options: { roomOverrides?: Partial<typeof fixtureRoom> } = {}): Promise<MockApiResult> {
   let currentRole = initialRole;
-  let rooms = [{ ...fixtureRoom }];
+  let rooms = [{ ...fixtureRoom, ...options.roomOverrides }];
   let reservations = [
     makeReservation("reservation-pending-e2e", "PENDING", 1),
     makeReservation("reservation-approved-e2e", "APPROVED", 2),
@@ -518,6 +518,19 @@ export async function waitForPageReady(page: Page) {
       image.decode().catch(() => undefined),
     ));
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const entranceSelector = [
+      ".route-transition",
+      ".route-transition > .page-stack > *",
+      ".auth-layout > .auth-hero",
+      ".auth-layout > .auth-panel",
+    ].join(", ");
+    const entranceAnimations = Array.from(document.querySelectorAll<HTMLElement>(entranceSelector))
+      .flatMap((element) => element.getAnimations())
+      .filter((animation) => {
+        const timing = animation.effect?.getComputedTiming();
+        return timing?.iterations !== Infinity && typeof timing?.duration === "number" && timing.duration <= 650;
+      });
+    await Promise.all(entranceAnimations.map((animation) => animation.finished.catch(() => undefined)));
   });
 }
 

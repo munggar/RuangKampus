@@ -53,6 +53,148 @@ for (const screen of SCREEN_ROUTES) {
   }
 }
 
+test("visual materials: glass stays on the control layer while operational data remains opaque", async ({ page }) => {
+  await installMockApi(page, "Staff Sekretariat");
+  await page.addInitScript(() => window.localStorage.setItem("rk-theme", "light"));
+  await page.goto("/admin/rooms");
+  await waitForPageReady(page);
+
+  const materials = await page.evaluate(() => {
+    const topbar = document.querySelector<HTMLElement>(".topbar");
+    const toolbar = document.querySelector<HTMLElement>(".list-toolbar");
+    const roomCard = document.querySelector<HTMLElement>(".room-card");
+    const topbarStyle = topbar ? getComputedStyle(topbar) : null;
+    const toolbarStyle = toolbar ? getComputedStyle(toolbar) : null;
+    const cardStyle = roomCard ? getComputedStyle(roomCard) : null;
+    const backdropValue = (style: CSSStyleDeclaration | null) => {
+      if (!style) return "none";
+      // The production CSS pipeline emits the Safari/WebKit-prefixed declaration.
+      // Read both names because Chromium's CSSOM may expose the prefixed value separately.
+      const standard = style.getPropertyValue("backdrop-filter") || style.backdropFilter;
+      const webkit = style.getPropertyValue("-webkit-backdrop-filter")
+        || (style as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter
+        || "";
+      return standard && standard !== "none" ? standard : webkit || standard || "none";
+    };
+    return {
+      reducedTransparency: window.matchMedia("(prefers-reduced-transparency: reduce)").matches,
+      forcedColors: window.matchMedia("(forced-colors: active)").matches,
+      supportsBackdrop: CSS.supports("backdrop-filter", "blur(1px)") || CSS.supports("-webkit-backdrop-filter", "blur(1px)"),
+      glassBlur: backdropValue(topbarStyle),
+      toolbarBlur: backdropValue(toolbarStyle),
+      cardBackground: cardStyle?.backgroundColor || "",
+      cardBackdrop: backdropValue(cardStyle),
+    };
+  });
+
+  const shouldUseGlass = materials.supportsBackdrop && !materials.reducedTransparency && !materials.forcedColors;
+  if (shouldUseGlass) {
+    expect(materials.glassBlur).toContain("blur");
+    expect(materials.toolbarBlur).toContain("blur");
+  } else {
+    expect(materials.glassBlur).toBe("none");
+    expect(materials.toolbarBlur).toBe("none");
+  }
+  expect(materials.cardBackground).not.toBe("transparent");
+  expect(materials.cardBackdrop).toBe("none");
+});
+
+test("brand and search controls adapt to dark mode without overlapping field content", async ({ page }) => {
+  await installMockApi(page, "Student");
+  await page.addInitScript(() => window.localStorage.setItem("rk-theme", "dark"));
+  await page.goto("/student/rooms");
+  await waitForPageReady(page);
+
+  const visual = await page.evaluate(() => {
+    const wordmark = document.querySelector<HTMLElement>(".brand-link .brand-lockup__words b");
+    const searchInput = document.querySelector<HTMLInputElement>(".input-with-icon input");
+    const searchIcon = document.querySelector<SVGElement>(".input-with-icon > svg");
+    return {
+      wordmarkColor: wordmark ? getComputedStyle(wordmark).color : "",
+      searchPaddingLeft: searchInput ? Number.parseFloat(getComputedStyle(searchInput).paddingLeft) : 0,
+      searchIconWidth: searchIcon ? Number.parseFloat(getComputedStyle(searchIcon).width) : 0,
+      searchPlaceholderOverflow: searchInput ? getComputedStyle(searchInput).textOverflow : "",
+    };
+  });
+  expect(visual.wordmarkColor).toBe("rgb(242, 245, 248)");
+  const tagline = await page.locator(".brand-link .brand-lockup__words small").evaluate((element) => getComputedStyle(element).color);
+  expect(tagline).toBe("rgb(242, 245, 248)");
+  expect(visual.searchPaddingLeft).toBeGreaterThanOrEqual(46);
+  expect(visual.searchIconWidth).toBeGreaterThanOrEqual(19);
+  expect(visual.searchPlaceholderOverflow).toBe("ellipsis");
+});
+ 
+test("availability results suppress all unavailable location placeholders", async ({ page }) => {
+  await installMockApi(page, "Student", {
+    roomOverrides: {
+      building: "Belum Ditentukan",
+      faculty: "Belum Ditentukan",
+      floor: "Belum Ditentukan",
+      location_description: "Belum Ditentukan",
+    },
+  });
+  await page.goto("/student/availability");
+  await waitForPageReady(page);
+  await page.getByRole("button", { name: "Cari ruangan tersedia" }).click();
+  const resultCard = page.locator(".availability-result-card");
+  await expect(resultCard).toBeVisible();
+  await expect(resultCard).not.toContainText("Belum Ditentukan");
+  await expect(resultCard.locator("p")).toHaveCount(0);
+});
+
+test("search icon and placeholder keep separate space on a narrow mobile viewport", async ({ page }) => {
+  await installMockApi(page, "Student");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/student/rooms");
+  await waitForPageReady(page);
+
+  const geometry = await page.evaluate(() => {
+    const wrapper = document.querySelector<HTMLElement>(".input-with-icon");
+    const input = wrapper?.querySelector<HTMLInputElement>("input");
+    const icon = wrapper?.querySelector<SVGElement>("svg");
+    if (!wrapper || !input || !icon) return null;
+    const wrapperRect = wrapper.getBoundingClientRect();
+    const inputRect = input.getBoundingClientRect();
+    const iconRect = icon.getBoundingClientRect();
+    const style = getComputedStyle(input);
+    return {
+      viewportWidth: window.innerWidth,
+      wrapperWidth: wrapperRect.width,
+      textStart: inputRect.left + Number.parseFloat(style.paddingLeft),
+      textEnd: inputRect.right - Number.parseFloat(style.paddingRight),
+      iconRight: iconRect.right,
+    };
+  });
+
+  expect(geometry).not.toBeNull();
+  expect(geometry!.wrapperWidth).toBeLessThanOrEqual(geometry!.viewportWidth);
+  expect(geometry!.iconRight).toBeLessThan(geometry!.textStart);
+  expect(geometry!.textEnd).toBeGreaterThan(geometry!.textStart);
+});
+
+test("missing room location placeholders are not rendered in room details", async ({ page }) => {
+  await installMockApi(page, "Student", {
+    roomOverrides: {
+      building: "Belum Ditentukan",
+      faculty: "Belum Ditentukan",
+      floor: "Belum Ditentukan",
+      location_description: "Belum Ditentukan",
+    },
+  });
+  await page.goto("/student/rooms/room-e2e-001");
+  await waitForPageReady(page);
+
+  await expect(page.getByRole("heading", { name: "Ruang Diskusi Uji" })).toBeVisible();
+  await expect(page.getByText("Belum Ditentukan", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".room-fact").filter({ hasText: "Lokasi" })).toHaveCount(0);
+  await expect(page.locator(".room-fact").filter({ hasText: "Fakultas" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Ajukan reservasi" }).click();
+  await expect(page.locator(".selected-room")).toBeVisible();
+  await expect(page.locator(".selected-room")).not.toContainText("Belum Ditentukan");
+  await expect(page.locator(".booking-summary")).not.toContainText("Belum Ditentukan");
+});
+
 test("keyboard: skip link, main landmark, account dropdown and Escape handling", async ({ page }) => {
   await installMockApi(page, "Student");
   await page.goto("/student/dashboard");

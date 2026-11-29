@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { motion, useReducedMotion } from "motion/react";
 import { IconAlertCircle as AlertCircle, IconAlertTriangle as Warning, IconCircleCheck as Check, IconInfoCircle as Info, IconLoader2 as LoaderCircle, IconX as X, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from "@tabler/icons-react";
 import { statusLabel } from "./api";
 import type { ReservationStatus } from "./types";
@@ -8,7 +9,7 @@ import { useLanguage } from "./i18n";
 export function cleanLocationLabel(value?: string | null): string | null {
   const normalized = value?.trim();
   if (!normalized) return null;
-  if (/^(belum ditentukan|belum tersedia|belum diatur|not set|not available|unknown|n\/?a|-)$/i.test(normalized)) return null;
+  if (/^(belum (ditentukan|tersedia|diatur|diisi)|tidak (ditentukan|tersedia|diatur)|not (set|available|specified)|unknown|n\/?a|[-—])[\s.!]*$/i.test(normalized)) return null;
   return normalized;
 }
 
@@ -25,7 +26,16 @@ export function Button({ children, onClick, type = "button", variant = "primary"
   children: ReactNode; onClick?: () => void; type?: "button" | "submit" | "reset";
   variant?: "primary" | "secondary" | "danger" | "ghost"; disabled?: boolean; className?: string; title?: string;
 }) {
-  return <button type={type} onClick={onClick} disabled={disabled} title={title} className={"button button--" + variant + (className ? " " + className : "")}>{children}</button>;
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  return <motion.button
+    type={type}
+    onClick={onClick}
+    disabled={disabled}
+    title={title}
+    className={"button button--" + variant + (className ? " " + className : "")}
+    whileTap={disabled || prefersReducedMotion ? undefined : { scale: 0.985, y: 1 }}
+    transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.7 }}
+  >{children}</motion.button>;
 }
 
 export function StatusBadge({ status }: { status: string }) {

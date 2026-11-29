@@ -75,3 +75,22 @@ The shared stylesheet includes desktop, tablet, and compact mobile rules. At 920
 ## Implementation boundaries
 
 Tokens live in `frontend/src/styles/tokens.css`; component and responsive rules live in `frontend/src/styles.css`. Typography package CSS is imported by `frontend/src/main.tsx`; UI icons come only from `@tabler/icons-react`. Official image assets remain in `frontend/public/brand/`. Route definitions, API behavior, authentication, reservation rules, form fields and submission logic, notification behavior, chatbot state, and theme persistence are not design-system concerns and must remain unchanged during visual work.
+
+
+## Liquid Glass and motion refinement (Stage 6)
+
+Use glass materials only at the control/overlay layer. The shared glass tokens are:
+- `--glass-surface`: translucent navigation and floating-control surface.
+- `--glass-surface-strong`: high-opacity popover, toolbar, dialog and toast surface.
+- `--glass-outline`: subtle edge highlight.
+- `--glass-blur`: shared backdrop blur radius.
+
+The top bar, mobile navigation, search/list toolbar, account popover, modal, floating toast and assistant composer may use a restrained glass material. Room cards, statistical cards, tables, form controls, import previews and danger-zone actions keep opaque semantic surfaces for contrast and operational clarity.
+
+The app uses Motion for route transitions, menu entrance/exit, segmented indicators and navigation feedback. Page sections use a short staggered entrance; public authentication panels use a separate, restrained entrance. These are intentionally short and do not delay user input or API requests.
+
+- `MotionConfig reducedMotion="user"` is the global Motion policy.
+- CSS entrance/exit states are explicitly disabled under `prefers-reduced-motion: reduce`.
+- Glass surfaces fall back to opaque semantic tokens under `prefers-reduced-transparency: reduce`.
+- Forced-colors mode uses system canvas, text and highlight colors.
+- Chromium uses the library's refractive surface path; browsers without the same rendering support retain the calibrated frost/opaque fallback. The mobile navigation must remain usable without the glass renderer.

@@ -15,7 +15,7 @@ import type {
   AssistantFeedbackReason, AvailabilityResult, Room,
 } from "./types";
 import { PageTitle } from "./layout";
-import { Button, EmptyState, Field, Loading, Notice, PageSection, useToast } from "./ui";
+import { Button, cleanLocationLabel, EmptyState, Field, Loading, Notice, PageSection, useToast } from "./ui";
 
 function makeAvailabilityParams(date: string, start: string, end: string, participants: string) {
   return new URLSearchParams({
@@ -37,7 +37,8 @@ function AvailabilityRoomPhoto({ room }: { room: Room }) {
   return <img src={apiAssetUrl(room.photo_url)} alt={"Foto " + room.room_name} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
 }
 function roomLocation(room: Room) {
-  return [room.faculty, room.building, room.floor ? "Lantai " + room.floor : null, room.location_description]
+  const floor = cleanLocationLabel(room.floor);
+  return [cleanLocationLabel(room.faculty), cleanLocationLabel(room.building), floor ? "Lantai " + floor : null, cleanLocationLabel(room.location_description)]
     .filter(Boolean).join(" · ");
 }
 function AssistantRoomResultCard({
@@ -76,10 +77,10 @@ function AssistantRoomResultCard({
         {room.room_code ? <small>{room.room_code}</small> : null}
       </div>
       <h3 data-no-translate>{room.room_name}</h3>
-      <p>{roomLocation(room) || room.building}</p>
+      {roomLocation(room) ? <p>{roomLocation(room)}</p> : null}
       <div className="assistant-room-card__facts">
         <span><Users size={14} />{room.capacity} orang</span>
-        {room.floor ? <span><Building2 size={14} />Lantai {room.floor}</span> : null}
+        {cleanLocationLabel(room.floor) ? <span><Building2 size={14} />Lantai {cleanLocationLabel(room.floor)}</span> : null}
       </div>
       {room.facilities.length ? (
         <div className="chip-list">{room.facilities.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
@@ -103,7 +104,7 @@ function AlternativeCard({ slot }: { slot: AlternativeSlot }) {
       <span className="muted small">{slot.duration_minutes} menit</span>
     </div>
     <h3 data-no-translate>{slot.room.room_name}</h3>
-    <p className="muted">{roomLocation(slot.room) || slot.room.building}</p>
+    {roomLocation(slot.room) ? <p className="muted">{roomLocation(slot.room)}</p> : null}
     <div className="recommendation-card__facts">
       <span><CalendarDays size={15} />{formatDate(slot.date)}</span>
       <span><Clock3 size={15} />{formatTime(slot.start_time)}–{formatTime(slot.end_time)} WIB</span>
@@ -220,7 +221,7 @@ export function StudentRoomAvailabilityPage() {
           <div className="room-card__body">
             <div className="room-card__top"><span className="status-badge status-badge--active">Tersedia</span><span><Users size={14} />{room.capacity} orang</span></div>
             <Link className="room-card__title" to={roomDetailPath(room.id, date, start, end, participants)}>{room.room_name}</Link>
-            <p>{roomLocation(room) || room.building}</p>
+            {roomLocation(room) ? <p>{roomLocation(room)}</p> : null}
             <div className="chip-list">{room.facilities.slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
             <Link className="button button--primary button--wide" to={roomBookingPath(room.id, date, start, end, participants)}>Pilih ruangan</Link>
           </div>
@@ -238,7 +239,7 @@ export function StudentRoomAvailabilityPage() {
       {blocked.length ? <div className="conflict-list">
         <h3>Hasil deteksi konflik</h3>
         {blocked.map(({ room, result }) => <article className="conflict-row" key={room.id}>
-          <div><strong>{room.room_name}</strong><p className="muted small">{roomLocation(room)}</p></div>
+          <div><strong>{room.room_name}</strong>{roomLocation(room) ? <p className="muted small">{roomLocation(room)}</p> : null}</div>
           <ul>{result.reasons.map((reason) => <li key={reason}>{availabilityReasonLabel(reason)}</li>)}</ul>
         </article>)}
       </div> : null}
@@ -495,7 +496,7 @@ export function RoomAssistantPage() {
             {turn.alternatives?.length ? <div className="recommendation-list">{turn.alternatives.map((slot, index) => <AlternativeCard key={slot.room.id + slot.date + slot.start_time + index} slot={slot} />)}</div> : null}
             {turn.reservations?.length ? <div className="assistant-inline-results">
               {turn.reservations.map((reservation) => <div className="assistant-room-link" key={reservation.id}>
-                <span><b>{reservation.room_name} · {reservation.status}</b><small>{reservation.building} · {formatDate(reservation.date)} · {formatTime(reservation.start_time)}–{formatTime(reservation.end_time)} WIB · {reservation.participant_count} peserta</small></span>
+                <span><b>{reservation.room_name} · {reservation.status}</b><small>{[cleanLocationLabel(reservation.building), formatDate(reservation.date), formatTime(reservation.start_time) + "–" + formatTime(reservation.end_time) + " WIB", reservation.participant_count + " peserta"].filter(Boolean).join(" · ")}</small></span>
               </div>)}
             </div> : null}
             {turn.id === latestAssistantTurnId ? turn.followUps?.filter((question, index, all) =>
