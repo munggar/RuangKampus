@@ -957,7 +957,9 @@ def test_rukka_new_organization_search_keeps_follow_up_filters_without_stale_sch
     conversation_id = previous_data["conversation_id"]
     assert previous_data["slots"]["date"] == old_date.isoformat()
     assert previous_data["slots"]["start_time"] == "10:00:00"
-    assert previous_data["slots"]["end_time"] == "12:00:00"
+    assert previous_data["slots"]["end_time"] == "12:00:00", (
+        previous_data["slots"], previous_data["normalization"]
+    )
 
     new_search = client.post(
         "/api/v1/assistant/chat",
@@ -1202,7 +1204,9 @@ def test_rukka_explains_when_matching_rooms_have_no_operating_hours(
     )
     assert response.status_code == 200, response.text
     data = response.json()["data"]
-    assert data["result_type"] == "NO_RESULTS", data
+    assert data["result_type"] == "NO_RESULTS", (
+        data["slots"], data["intent"], data["message"], data["normalization"]
+    )
     assert data["rooms"] == []
     assert "jam operasional ruangannya belum diatur" in data["message"].lower()
     assert "belum bisa memastikan" in data["message"].lower()
