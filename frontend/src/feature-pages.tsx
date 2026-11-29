@@ -337,7 +337,7 @@ export function RoomAssistantPage() {
   const [message, setMessage] = useState("");
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const chatListRef = useRef<HTMLDivElement>(null);
-  const shouldFollowConversation = useRef(false);
+  const shouldFollowConversation = useRef(true);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [turns, setTurns] = useState<AssistantTurn[]>([{
     id: 1, sender: "assistant", assistantName: "RUKKA AI",
@@ -383,8 +383,8 @@ export function RoomAssistantPage() {
     const text = message.trim();
     if (text.length < 3 || loading) return;
     setError("");
-    const chatList = chatListRef.current;
-    shouldFollowConversation.current = !chatList || chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 120;
+    // Always keep the latest reply in view after a new message is submitted.
+    shouldFollowConversation.current = true;
     setTurns((current) => [...current, { id: Date.now(), sender: "user", message: text }]);
     setLoading(true);
     try {

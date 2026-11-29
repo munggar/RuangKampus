@@ -111,10 +111,28 @@ export function AdminDashboardPage() {
     let active = true;
     const refreshToday = () => {
       const today = localToday();
-      const params = new URLSearchParams({ page: "1", limit: "100", status: "APPROVED", dateFrom: today, dateTo: today });
-      reservationApi.list(params)
-        .then((result) => {
-          if (active) setTodayReservations(result.items.sort((a, b) => a.reservation_date.localeCompare(b.reservation_date) || a.start_time.localeCompare(b.start_time)));
+      const loadApprovedReservations = async () => {
+        const items: Reservation[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const params = new URLSearchParams({ page: String(page), limit: "100", status: "APPROVED", dateTo: today });
+          const result = await reservationApi.list(params);
+          items.push(...result.items);
+          totalPages = result.meta?.total_pages ?? (result.items.length === 100 ? page + 1 : page);
+          page += 1;
+        } while (active && page <= totalPages);
+        return items;
+      };
+      loadApprovedReservations()
+        .then((items) => {
+          if (active) setTodayReservations(items.sort((a, b) => {
+            const priority = (item: Reservation) => {
+              const kind = reservationTiming(item, Date.now()).kind;
+              return kind === "active" ? 0 : kind === "upcoming" ? 1 : 2;
+            };
+            return priority(a) - priority(b) || a.reservation_date.localeCompare(b.reservation_date) || a.start_time.localeCompare(b.start_time);
+          }));
         })
         .catch((cause) => {
           if (active) setMonitorError(cause instanceof Error ? cause.message : "Pemantauan reservasi belum dapat diperbarui.");
@@ -282,6 +300,13 @@ export function AdminDashboardPage() {
           <span className="muted small">Data diperbarui otomatis · 30 detik</span>
         </div>}>
         {monitorError ? <Notice tone="warning">{monitorError}</Notice> : null}
+        {todayReservations.length ? <div className="reservation-monitor-summary" aria-live="polite">
+          {(["active", "upcoming", "overdue"] as const).map((kind) => {
+            const count = todayReservations.filter((item) => reservationTiming(item, monitorNow).kind === kind).length;
+            const label = kind === "active" ? "Sedang berlangsung" : kind === "upcoming" ? "Akan dimulai" : "Perlu konfirmasi";
+            return <span className={"reservation-monitor-summary__item reservation-monitor-summary__item--" + kind} key={kind}><b>{count}</b>{label}</span>;
+          })}
+        </div> : null}
         {todayReservations.length ? <div className="reservation-monitor-list">
           {todayReservations.map((item) => {
             const timing = reservationTiming(item, monitorNow);
@@ -310,7 +335,7 @@ export function AdminDashboardPage() {
               {timing.kind === "overdue" ? <Button variant="secondary" onClick={() => setFinishTarget(item)}>Konfirmasi ruangan kosong</Button> : null}
             </article>;
           })}
-        </div> : <EmptyState title="Tidak ada reservasi untuk dipantau" description="Reservasi hari ini dan sesi terdahulu yang belum dikonfirmasi selesai akan muncul di sini." icon={<Clock3 size={22} />} />}
+        </div> : <EmptyState title="Tidak ada reservasi untuk dipantau" description="Reservasi aktif hari ini dan sesi terdahulu yang belum dikonfirmasi selesai akan muncul di sini." icon={<Clock3 size={22} />} />}
       </PageSection>
       <PageSection title="Permohonan terbaru" action={<Link className="text-link" to="/admin/reservations">Lihat semua <ArrowRight size={15} /></Link>}>
         {recentError ? <Notice tone="error">{recentError}</Notice> : recent.length ? <div className="table-wrap"><table className="data-table">

@@ -1079,6 +1079,29 @@ h1,h2,h3 { line-height: 1.2; letter-spacing: -.025em; }
   font-variant-numeric: tabular-nums;
   letter-spacing: .06em;
 }
+.reservation-monitor-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reservation-monitor-summary__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: var(--surface-card);
+  font-size: 11px;
+}
+.reservation-monitor-summary__item b {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.reservation-monitor-summary__item--active { border-color: color-mix(in srgb, var(--status-success) 40%, var(--border-default)); }
+.reservation-monitor-summary__item--overdue { border-color: color-mix(in srgb, var(--status-danger) 45%, var(--border-default)); }
 .reservation-monitor-list {
   display: flex;
   flex-direction: column;
