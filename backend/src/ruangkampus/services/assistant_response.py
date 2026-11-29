@@ -99,6 +99,11 @@ def compose_general_fallback(message: str, matched_rule: str | None = None) -> s
 def is_unavailable_or_private_query(message: str, matched_rule: str | None = None) -> bool:
     """Keep questions needing inaccessible campus/personal facts on the honest fallback path."""
     text = " ".join(message.casefold().split())
+    if matched_rule == "GENERAL_REASONING_REQUEST" and any(
+        phrase in text
+        for phrase in ("menentukan jadwal rapat", "mengatur jadwal rapat", "menyusun jadwal rapat")
+    ):
+        return False
     if matched_rule == "ACADEMIC_SCHEDULE_LOOKUP":
         return True
     if matched_rule != "GENERAL_REASONING_REQUEST" and any(

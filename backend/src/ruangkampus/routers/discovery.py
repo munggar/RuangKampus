@@ -227,13 +227,14 @@ def _clock_time(hour: str, minute: str | None, period: str | None) -> time | Non
 
 def _parse_time_range_follow_up(message: str) -> tuple[time, time] | None:
     """Parse compact ranges such as 'jam 10 - 12' or '10.00–12.00 siang'."""
+    time_text = re.sub(r"\b20\d{2}-\d{2}-\d{2}\b", " ", message.casefold())
     match = re.search(
         r"(?<!\d)(?:(?:jam|pukul)\s*)?"
         r"([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*(pagi|siang|sore|malam)?\s*"
         r"(?:-|–|—|s/d|sd|sampai|sampe|hingga|to)\s*"
         r"(?:(?:jam|pukul)\s*)?([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*"
         r"(pagi|siang|sore|malam)?(?!\d)",
-        message.casefold(),
+        time_text,
     )
     if not match:
         return None
