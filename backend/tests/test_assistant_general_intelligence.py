@@ -633,3 +633,61 @@ def test_day_then_compact_time_range_follow_up_preserves_date_and_finds_rooms(
     assert data["requires_clarification"] is False
     assert room["id"] in {item["id"] for item in data["rooms"]}
     assert data["engine"] == "RULE_BASED"
+
+
+def test_student_context_intro_is_acknowledged_without_sending_personal_details_to_ai(
+    monkeypatch, client, auth_headers, student
+):
+    def unexpected_provider_call(*args, **kwargs):
+        pytest.fail("A short student introduction should stay on the deterministic path")
+
+    monkeypatch.setattr("ruangkampus.routers.discovery.get_settings", configured_settings)
+    monkeypatch.setattr(httpx, "post", unexpected_provider_call)
+
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={"message": "Saya mahasiswa semester 5 dari Program Studi Teknik."},
+        headers=auth_headers(),
+    )
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["message"] == (
+        "Oke, makasih konteksnya. Gue siap bantu urusan ruang kampus. "
+        "Yang lagi lu butuhin apa?"
+    )
+    assert data["engine"] == "RULE_BASED"
+
+
+def test_active_room_status_follow_up_asks_for_the_actual_schedule(
+    monkeypatch, client, auth_headers, student
+):
+    def unexpected_provider_call(*args, **kwargs):
+        pytest.fail("A contextual schedule clarification should stay on the deterministic path")
+
+    monkeypatch.setattr("ruangkampus.routers.discovery.get_settings", configured_settings)
+    monkeypatch.setattr(httpx, "post", unexpected_provider_call)
+
+    first = client.post(
+        "/api/v1/assistant/chat",
+        json={"message": "Carikan ruangan kosong"},
+        headers=auth_headers(),
+    )
+    assert first.status_code == 200, first.text
+    first_data = first.json()["data"]
+
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={
+            "message": "udah aktif kok",
+            "conversation_id": first_data["conversation_id"],
+        },
+        headers=auth_headers(),
+    )
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["intent"] == "ROOM_AVAILABILITY"
+    assert "status aktif" in data["message"].lower()
+    assert "tanggal dan rentang jam" in data["message"].lower()
+    assert data["follow_up_questions"][0] == data["clarification_message"]

@@ -42,6 +42,7 @@ from ruangkampus.services.assistant_response import (
     compose_reservation_result,
     compose_room_detail,
     compose_search_result,
+    is_student_context_intro,
     is_unavailable_or_private_query,
 )
 from ruangkampus.services.assistant_analytics import record_assistant_outcome
@@ -166,7 +167,18 @@ _CONTEXTUAL_AVAILABILITY_FOLLOW_UPS = (
     "masih tersedia",
     "ada yang tersedia",
     "masih ada",
+    "udah aktif",
+    "sudah aktif",
+    "masih aktif",
 )
+
+
+def _is_active_room_correction(message: str) -> bool:
+    normalized = " ".join(message.casefold().split())
+    return any(
+        re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", normalized)
+        for phrase in ("udah aktif", "sudah aktif", "masih aktif")
+    )
 
 
 def _is_contextual_availability_follow_up(message: str) -> bool:
@@ -849,9 +861,13 @@ def _intent_only_response(
     slots = slots_override or _assistant_empty_slots(payload)
     follow_up = [detection.clarification_message] if detection.clarification_message else []
     base_message = message_override or detection.clarification_message or _intent_response_message(detection.intent, detection.response_variant)
-    if detection.intent == "OUT_OF_SCOPE" and message_override is None and not detection.clarification_message:
+    if (
+        detection.intent == "OUT_OF_SCOPE"
+        and message_override is None
+        and (not detection.clarification_message or is_student_context_intro(payload.message))
+    ):
         base_message = compose_general_fallback(payload.message, detection.matched_rule)
-    if ai_fallback_used or (
+    if ai_fallback_used or is_student_context_intro(payload.message) or (
         detection.intent == "OUT_OF_SCOPE"
         and is_unavailable_or_private_query(payload.message, detection.matched_rule)
     ):
@@ -979,6 +995,12 @@ def room_assistant_chat(
             intent="ROOM_AVAILABILITY",
             matched_rule="CONTEXTUAL_AVAILABILITY_FOLLOW_UP",
             requires_clarification=True,
+            clarification_message=(
+                "Status aktif berarti ruang bisa diajukan, tapi belum memastikan jadwalnya kosong. "
+                "Sebutkan tanggal dan rentang jam mulai–selesai supaya gue bisa cek."
+                if _is_active_room_correction(normalization.parser_text)
+                else None
+            ),
         )
         contextual_followup_used = True
 
@@ -1367,7 +1389,7 @@ def room_assistant_chat(
         )
         partial_room_data = [serialize_room(room) for room in partial_rooms[:10]]
         missing_availability_fields = _missing_availability_fields(filters)
-        clarification = _availability_clarification(filters)
+        clarification = detection.clarification_message or _availability_clarification(filters)
         detection = IntentDetection(
             intent=detection.intent,
             matched_rule=detection.matched_rule,

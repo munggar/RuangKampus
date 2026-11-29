@@ -5,9 +5,28 @@ from typing import Any
 import re
 
 
+def is_student_context_intro(message: str) -> bool:
+    """Recognize a short student introduction so RUKKA acknowledges it without echoing personal details."""
+    text = " ".join(message.casefold().split())
+    has_student_context = "mahasiswa" in text and any(
+        term in text for term in ("semester", "prodi", "program studi", "jurusan")
+    )
+    asks_or_requests_help = "?" in text or any(
+        term in text
+        for term in (
+            "apakah", "bagaimana", "kapan", "berapa", "siapa", "minta", "tolong",
+            "mau", "ingin", "cari", "carikan", "butuh", "booking", "reservasi",
+        )
+    )
+    return has_student_context and not asks_or_requests_help
+
+
 def compose_general_fallback(message: str, matched_rule: str | None = None) -> str:
     """Answer common uncertainty and unavailable-data questions without guessing."""
     text = " ".join(message.casefold().split())
+
+    if is_student_context_intro(message):
+        return "Oke, makasih konteksnya. Gue siap bantu urusan ruang kampus. Yang lagi lu butuhin apa?"
 
     class_schedule_terms = (
         "jadwal mata kuliah", "jadwal matakuliah", "jadwal kuliah", "jadwal kelas",
