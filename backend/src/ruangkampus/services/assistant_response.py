@@ -146,7 +146,7 @@ def compose_intent_response(intent: str, response_variant: str | None = None) ->
         return (
             "Gue bisa cari ruang dari kapasitas, fasilitas, dan lokasi; cek ketersediaan tanggal/jam; "
             "lihat detail ruang; dan jelasin alur reservasi. Gue belum bisa melihat jadwal mata kuliah "
-            "atau mengirim pengajuan reservasi lewat chat."
+            "atau mengirim pengajuan reservasi lewat chat. Mode AI tidak bisa diaktifkan hanya lewat chat."
         )
     if intent == "SMALLTALK":
         if response_variant == "THANKS":

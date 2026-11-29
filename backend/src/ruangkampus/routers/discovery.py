@@ -1389,7 +1389,14 @@ def room_assistant_chat(
         )
         partial_room_data = [serialize_room(room) for room in partial_rooms[:10]]
         missing_availability_fields = _missing_availability_fields(filters)
-        clarification = detection.clarification_message or _availability_clarification(filters)
+        clarification = (
+            detection.clarification_message
+            if (
+                detection.matched_rule == "CONTEXTUAL_AVAILABILITY_FOLLOW_UP"
+                and _is_active_room_correction(normalization.parser_text)
+            )
+            else _availability_clarification(filters)
+        )
         detection = IntentDetection(
             intent=detection.intent,
             matched_rule=detection.matched_rule,

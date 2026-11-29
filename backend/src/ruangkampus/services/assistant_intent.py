@@ -212,11 +212,20 @@ def detect_assistant_intent(
     has_room = _has_room_reference(text, catalog)
     has_reservation = _has_phrase(text, RESERVATION_TERMS)
 
-    # Exam timetables are academic records, not room availability requests. Keep
-    # weekday/date mentions from turning an exam question into a room search.
-    if _has_phrase(text, ACADEMIC_SCHEDULE_PHRASES) or (
-        _has_phrase(text, ("ujian", "ujian akhir", "uts", "uas"))
-        and _has_phrase(text, ("jadwal", "hari", "tanggal", "kapan", "jam", "ruang"))
+    # Exam/class schedules are database lookups. A meeting-planning question can
+    # mention class schedules while asking for general advice, so keep that on the
+    # reasoning path unless it asks for an actual exam or academic calendar record.
+    meeting_schedule_planning = (
+        _has_phrase(text, ("menentukan jadwal", "menyusun jadwal", "mengatur jadwal", "jadwal rapat"))
+        and _has_phrase(text, ("rapat", "meeting", "organisasi", "anggota"))
+        and not _has_phrase(text, ("ujian", "kalender akademik", "dosen pengawas"))
+    )
+    if not meeting_schedule_planning and (
+        _has_phrase(text, ACADEMIC_SCHEDULE_PHRASES)
+        or (
+            _has_phrase(text, ("ujian", "ujian akhir", "uts", "uas"))
+            and _has_phrase(text, ("jadwal", "hari", "tanggal", "kapan", "jam", "ruang"))
+        )
     ):
         return IntentDetection(
             intent="OUT_OF_SCOPE",

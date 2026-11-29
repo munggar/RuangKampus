@@ -1025,7 +1025,7 @@ def test_rukka_new_organization_search_keeps_follow_up_filters_without_stale_sch
     assert hours_data["intent"] == "ROOM_AVAILABILITY"
     assert hours_data["slots"]["date"] == selected_date.isoformat()
     assert hours_data["slots"]["start_time"] == "10:00:00"
-    assert hours_data["slots"]["end_time"] == "12:00:00"
+    assert hours_data["slots"]["end_time"] == "12:00:00", hours_data
     assert hours_data["slots"]["min_capacity"] == 25
     assert hours_data["slots"]["participant_count"] == 25
     assert room["id"] in {item["id"] for item in hours_data["rooms"]}
@@ -1202,7 +1202,7 @@ def test_rukka_explains_when_matching_rooms_have_no_operating_hours(
     )
     assert response.status_code == 200, response.text
     data = response.json()["data"]
-    assert data["result_type"] == "NO_RESULTS"
+    assert data["result_type"] == "NO_RESULTS", data
     assert data["rooms"] == []
     assert "jam operasional ruangannya belum diatur" in data["message"].lower()
     assert "belum bisa memastikan" in data["message"].lower()
