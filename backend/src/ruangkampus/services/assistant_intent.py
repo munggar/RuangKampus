@@ -101,12 +101,15 @@ FAQ_PHRASES = (
     "fitur apa", "apa saja yang bisa kamu bantu", "kamu bisa apa",
     "apa yang bisa dibantu", "bantuan ruangkampus", "mode ai",
     "aktifkan mode ai", "gunakan ai", "mode standar",
+    "kamu bisanya apa", "kamu bisa bantu apa", "apa kemampuanmu",
 )
 
 ACADEMIC_SCHEDULE_PHRASES = (
     "jadwal ujian", "ujian dilaksanakan", "ujian berlangsung", "ujian saya",
     "ujian mata kuliah", "kalender akademik", "jadwal akademik",
     "tanggal ujian", "jam ujian", "dosen pengawas",
+    "jadwal mata kuliah", "jadwal matakuliah", "jadwal kuliah", "jadwal kelas",
+    "jadwal perkuliahan", "jadwal semester", "jadwal krs",
 )
 
 # These are explicit signs that a student wants explanation, analysis, or planning,

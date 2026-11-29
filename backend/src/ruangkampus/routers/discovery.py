@@ -154,6 +154,7 @@ STOP_WORDS.update({
     "kalau", "habis", "kelas",
     "nya", "ga", "gak", "nggak", "enggak", "engga", "sampe",
     "coba", "sekalian", "reservasiin", "reservasikan", "ajukan", "pengajuan",
+    "bagus", "baik", "nyaman", "enak", "ideal", "cocok", "rekomendasi",
 })
 
 SEARCH_INTENTS = {"ROOM_SEARCH", "ROOM_AVAILABILITY", "ALTERNATIVE_SLOTS"}
@@ -732,6 +733,10 @@ def _maybe_generate_ai_message(
         and has_verified_room_facts
     ):
         return deterministic_message, False
+    # Keep clarification and capability answers deterministic so no unprovided date,
+    # time, room, or extra follow-up is invented by a provider.
+    if follow_up_questions or intent == "FAQ":
+        return deterministic_message, False
 
     settings = get_settings()
     adaptive_preferences = (
@@ -938,6 +943,7 @@ def room_assistant_chat(
     normalized_payload = payload.model_copy(update={"message": normalization.parser_text})
     filters = _parse_message_filters(db, normalized_payload, catalog)
     starts_new_search = is_new_room_search_request(normalization.parser_text)
+    explicit_room_reference = bool(_room_detail_matches(catalog, normalization.normalized_text))
     if not starts_new_search:
         _apply_contextual_end_time_follow_up(
             filters,
@@ -1048,6 +1054,15 @@ def room_assistant_chat(
             if starts_new_search
             else conversation.state
         )
+        if explicit_room_reference and not starts_new_search and isinstance(previous_search_state, dict):
+            previous_slots = previous_search_state.get("slots", {})
+            previous_search_state = {
+                "version": previous_search_state.get("version", 1),
+                "slots": {
+                    key: previous_slots.get(key)
+                    for key in ("date", "start_time", "end_time")
+                } if isinstance(previous_slots, dict) else {},
+            }
         filters = merge_room_slots(
             filters,
             previous_search_state,

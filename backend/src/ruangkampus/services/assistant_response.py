@@ -9,6 +9,18 @@ def compose_general_fallback(message: str, matched_rule: str | None = None) -> s
     """Answer common uncertainty and unavailable-data questions without guessing."""
     text = " ".join(message.casefold().split())
 
+    class_schedule_terms = (
+        "jadwal mata kuliah", "jadwal matakuliah", "jadwal kuliah", "jadwal kelas",
+        "jadwal perkuliahan", "jadwal semester", "jadwal krs",
+    )
+    if matched_rule == "ACADEMIC_SCHEDULE_LOOKUP" and "ujian" not in text and any(
+        term in text for term in class_schedule_terms
+    ):
+        return (
+            "RUKKA belum terhubung ke data jadwal kuliah, jadi gue belum bisa memastikan kelas atau waktunya. "
+            "Cek portal akademik resmi; kalau lu kirim jadwalnya, gue bisa bantu membacakan atau merapikannya."
+        )
+
     if matched_rule == "ACADEMIC_SCHEDULE_LOOKUP":
         weekdays = re.findall(
             r"\b(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\b", text
@@ -68,7 +80,12 @@ def compose_general_fallback(message: str, matched_rule: str | None = None) -> s
 def is_unavailable_or_private_query(message: str, matched_rule: str | None = None) -> bool:
     """Keep questions needing inaccessible campus/personal facts on the honest fallback path."""
     text = " ".join(message.casefold().split())
-    if matched_rule == "ACADEMIC_SCHEDULE_LOOKUP":
+    if matched_rule == "ACADEMIC_SCHEDULE_LOOKUP" or any(
+        term in text for term in (
+            "jadwal mata kuliah", "jadwal matakuliah", "jadwal kuliah", "jadwal kelas",
+            "jadwal perkuliahan", "jadwal semester", "jadwal krs",
+        )
+    ):
         return True
     patterns = (
         ("whatsapp", "pesan wa", "isi pesan", "chat dosen"),
@@ -108,9 +125,9 @@ def compose_intent_response(intent: str, response_variant: str | None = None) ->
         return "Sebut nama atau kode ruangnya biar gue bisa tampilin detail yang tepat."
     if intent == "FAQ":
         return (
-            "Gue bisa diajak diskusi, bantu cari ruang, cek ketersediaan, nyari slot alternatif, "
-            "lihat detail ruang, dan jelasin alur reservasi. Mode AI ngikutin konfigurasi layanan, "
-            "jadi tidak bisa diaktifkan hanya lewat chat."
+            "Gue bisa cari ruang dari kapasitas, fasilitas, dan lokasi; cek ketersediaan tanggal/jam; "
+            "lihat detail ruang; dan jelasin alur reservasi. Gue belum bisa melihat jadwal mata kuliah "
+            "atau mengirim pengajuan reservasi lewat chat."
         )
     if intent == "SMALLTALK":
         if response_variant == "THANKS":
