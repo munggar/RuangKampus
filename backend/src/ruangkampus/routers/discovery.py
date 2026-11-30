@@ -43,6 +43,9 @@ from ruangkampus.services.assistant_response import (
     compose_room_detail,
     compose_search_result,
     is_student_context_intro,
+    is_low_signal_assistant_input,
+    is_prompt_disclosure_request,
+    is_token_exhaustion_request,
     is_unavailable_or_private_query,
 )
 from ruangkampus.services.assistant_analytics import record_assistant_outcome
@@ -769,6 +772,7 @@ def _maybe_generate_ai_message(
         settings=settings,
         adaptive_preferences=adaptive_preferences,
         context_messages=context_messages,
+        user_id=str(user_id) if user_id is not None else None,
     )
     return (generated, True) if generated else (deterministic_message, False)
 
@@ -854,6 +858,7 @@ def _intent_only_response(
     result_type: str = "NO_RESULTS",
     requires_clarification: bool | None = None,
     ai_fallback_used: bool = False,
+    ai_provider_attempted: bool = False,
     slots_override: AssistantChatSlots | None = None,
     availability_checked: bool = False,
     db: Session | None = None,
@@ -868,7 +873,14 @@ def _intent_only_response(
         and (not detection.clarification_message or is_student_context_intro(payload.message))
     ):
         base_message = compose_general_fallback(payload.message, detection.matched_rule)
-    if ai_fallback_used or is_student_context_intro(payload.message) or (
+    local_guarded_input = (
+        is_low_signal_assistant_input(payload.message)
+        or is_prompt_disclosure_request(payload.message)
+        or is_token_exhaustion_request(payload.message)
+    )
+    if local_guarded_input:
+        base_message = compose_general_fallback(payload.message, detection.matched_rule)
+    if ai_fallback_used or ai_provider_attempted or local_guarded_input or is_student_context_intro(payload.message) or (
         detection.intent == "OUT_OF_SCOPE"
         and is_unavailable_or_private_query(payload.message, detection.matched_rule)
     ):
@@ -893,10 +905,12 @@ def _intent_only_response(
     )
     privacy_value = privacy_message or (
         "Pesan saat ini dan ringkasan fakta ruangan yang relevan dikirim ke penyedia AI yang dikonfigurasi. "
-        "Maksimal sepuluh pesan terakhir dari tab percakapan dapat ikut dikirim sebagai konteks dan tidak disimpan sebagai isi chat oleh backend. "
+        "Maksimal empat pesan terakhir (masing-masing dibatasi 300 karakter) dari tab percakapan dapat ikut dikirim sebagai konteks dan tidak disimpan sebagai isi chat oleh backend. "
         "Backend hanya menyimpan slot pencarian terstruktur dan ID kandidat terverifikasi selama maksimal 30 menit, bukan isi chat mentah. Identitas akun dan data reservasi pribadi tidak dikirim. Umpan balik manual hanya menyimpan penilaian dan kode alasan."
         if ai_response_used else
-        "Pesan saat ini dikirim ke penyedia AI hanya untuk interpretasi intent. Riwayat percakapan, "
+        "Jika AI interpretasi aktif dan kuota tersedia, pesan yang telah disamarkan dapat dipakai sementara untuk klasifikasi intent. Riwayat percakapan, identitas akun, dan data reservasi pribadi tidak dikirim. Umpan balik manual hanya menyimpan penilaian dan kode alasan."
+        if ai_provider_attempted else
+        "Pesan saat ini yang telah disamarkan dikirim ke penyedia AI hanya untuk interpretasi intent. Riwayat percakapan, "
         "identitas akun, dan data reservasi pribadi tidak dikirim. Umpan balik manual hanya menyimpan penilaian dan kode alasan."
         if ai_fallback_used else
         "Pesan asli tidak disimpan. Slot pencarian terstruktur disimpan sementara "
@@ -1006,6 +1020,7 @@ def room_assistant_chat(
         contextual_followup_used = True
 
     ai_fallback_used = False
+    ai_provider_attempted = False
     if (
         detection.intent == "OUT_OF_SCOPE"
         and detection.matched_rule not in {
@@ -1014,8 +1029,13 @@ def room_assistant_chat(
             "ACADEMIC_SCHEDULE_LOOKUP",
         }
         and is_room_operation_candidate(normalization.parser_text)
+        and not is_low_signal_assistant_input(payload.message)
+        and not is_unavailable_or_private_query(payload.message, detection.matched_rule)
     ):
-        interpretation = interpret_with_ai_fallback(payload.message, catalog, get_settings())
+        ai_provider_attempted = True
+        interpretation = interpret_with_ai_fallback(
+            payload.message, catalog, get_settings(), user_id=str(user.id)
+        )
         if interpretation is not None:
             ai_fallback_used = True
             ai_updates = {
@@ -1357,6 +1377,7 @@ def room_assistant_chat(
             confidence=confidence,
             provider_rooms=provider_rooms,
             slots_override=slots_override,
+            ai_provider_attempted=ai_provider_attempted,
         )
         db.commit()
         return response

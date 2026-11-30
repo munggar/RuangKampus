@@ -110,6 +110,8 @@ ACADEMIC_SCHEDULE_PHRASES = (
     "tanggal ujian", "jam ujian", "dosen pengawas",
     "jadwal mata kuliah", "jadwal matakuliah", "jadwal kuliah", "jadwal kelas",
     "jadwal perkuliahan", "jadwal semester", "jadwal krs",
+    "exam schedule", "exam date", "exam time", "exam room", "exam proctor",
+    "when is my exam", "when are exams", "academic calendar", "class timetable", "class schedule",
 )
 
 # These are explicit signs that a student wants explanation, analysis, or planning,

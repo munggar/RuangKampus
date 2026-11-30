@@ -36,3 +36,12 @@ class InProcessRateLimiter:
 
 
 limiter = InProcessRateLimiter()
+
+
+def check_assistant_ai_user_limit(user_id: str | None) -> bool:
+    """Limit costly provider calls independently of ordinary API traffic."""
+    if not user_id:
+        return True
+    allowed, _ = limiter.check(f"assistant-ai-user:{user_id}", limit=8, window_seconds=60)
+    return allowed
+

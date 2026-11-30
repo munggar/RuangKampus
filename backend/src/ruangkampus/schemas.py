@@ -2,6 +2,7 @@ from datetime import date, datetime, time
 from enum import Enum
 from typing import Any, Literal
 from uuid import UUID
+import unicodedata
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, HttpUrl, TypeAdapter, field_validator, model_validator
 
@@ -518,17 +519,22 @@ class AssistantContextMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=1200)
 
-    @field_validator("content")
+    @field_validator("content", mode="before")
     @classmethod
-    def clean_context_content(cls, value: str) -> str:
-        cleaned = value.strip()
+    def clean_context_content(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        normalized = unicodedata.normalize("NFKC", value)
+        cleaned = "".join(
+            char for char in normalized
+            if unicodedata.category(char) != "Cf"
+            and (unicodedata.category(char) != "Cc" or char in "\n\r\t")
+        ).strip()
         if not cleaned:
             raise ValueError("context content cannot be blank")
         return cleaned
-
-
 class AssistantChatIn(BaseModel):
-    message: str = Field(min_length=3, max_length=1000)
+    message: str = Field(min_length=1, max_length=1000)
     # Opaque ID for short-lived structured room-search slots, not raw chat history.
     conversation_id: UUID | None = None
     # Up to ten prior turns are sent transiently by the current browser tab.
@@ -542,6 +548,19 @@ class AssistantChatIn(BaseModel):
     end_time: time | None = None
     participant_count: int = Field(default=1, ge=1, le=10000)
 
+    @field_validator("message", mode="before")
+    @classmethod
+    def normalize_assistant_message(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        normalized = unicodedata.normalize("NFKC", value)
+        normalized = "".join(
+            char for char in normalized
+            if unicodedata.category(char) != "Cf"
+            and (unicodedata.category(char) != "Cc" or char in "\n\r\t")
+        )
+        return normalized.strip()
+
     @model_validator(mode="after")
     def validate_optional_time_filter(self):
         has_any_time = self.requested_date is not None or self.start_time is not None or self.end_time is not None
@@ -550,8 +569,6 @@ class AssistantChatIn(BaseModel):
         if self.start_time is not None and self.end_time is not None and self.end_time <= self.start_time:
             raise ValueError("end_time must be later than start_time")
         return self
-
-
 class AssistantFeedbackIn(BaseModel):
     """Feedback is limited to allowlisted codes; never accepts a raw message or free text."""
 

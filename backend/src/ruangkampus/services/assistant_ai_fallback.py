@@ -9,6 +9,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ruangkampus.config import Settings
+from ruangkampus.rate_limit import check_assistant_ai_user_limit
 from ruangkampus.services.assistant_ai_response import redact_assistant_user_text
 
 logger = logging.getLogger(__name__)
@@ -81,6 +82,7 @@ def interpret_with_ai_fallback(
     message: str,
     catalog: dict[str, Any],
     settings: Settings,
+    user_id: str | None = None,
 ) -> AIIntentInterpretation | None:
     """Call one configured OpenAI-compatible provider once; fail closed on any issue."""
     if not settings.is_assistant_ai_enabled:
@@ -88,6 +90,8 @@ def interpret_with_ai_fallback(
     endpoint = settings.assistant_ai_endpoint_url
     model = settings.resolved_assistant_ai_model
     if not endpoint or not model:
+        return None
+    if not check_assistant_ai_user_limit(user_id):
         return None
 
     vocabulary = _allowed_catalog_vocabulary(catalog)
@@ -134,7 +138,7 @@ def interpret_with_ai_fallback(
                     {"role": "user", "content": user_prompt},
                 ],
             },
-            timeout=settings.assistant_ai_timeout_seconds,
+            timeout=max(min(settings.assistant_ai_timeout_seconds, 15.0), 3.0),
             follow_redirects=False,
         )
         response.raise_for_status()

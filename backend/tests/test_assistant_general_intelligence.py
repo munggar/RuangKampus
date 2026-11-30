@@ -269,7 +269,7 @@ def test_general_reasoning_response_uses_context_and_variable_length(
     assert data["intent"] == "OUT_OF_SCOPE"
     assert data["engine"] == "HYBRID"
     assert "kecocokan kapasitas dan fasilitas" in data["message"]
-    assert "maksimal sepuluh pesan terakhir" in data["privacy"].lower()
+    assert "maksimal empat pesan terakhir" in data["privacy"].lower()
 
     provider_messages = captured["body"]["messages"]
     assert [item["role"] for item in provider_messages] == ["system", "user"]
@@ -279,7 +279,7 @@ def test_general_reasoning_response_uses_context_and_variable_length(
     assert "Ruang 301" in sent_context
     assert "test@example.com" not in sent_context
     assert "2403045007" not in sent_context
-    assert captured["body"]["max_tokens"] == 768
+    assert captured["body"]["max_tokens"] == 512
     assert captured["body"]["reasoning_effort"] == "low"
     assert "response_format" not in captured["body"]
     assert captured["headers"]["Authorization"] == "Bearer test-only-secret"
@@ -563,9 +563,12 @@ def test_general_reply_prompt_requires_compact_reasoning_structure(
     assert data["engine"] == "HYBRID"
     assert data["message"].startswith("Menurutku")
     prompt = captured["body"]["messages"][0]["content"]
-    assert "Jawab inti terlebih dahulu" in prompt
-    assert "nada hangat, jelas, dan wajar" in prompt
-    assert captured["body"]["max_tokens"] == 768
+    assert "maksimal 80 kata" in prompt
+    assert "maksimal 3 bullet" in prompt
+    assert "Jangan membuat esai" in prompt
+    assert "jawab setiap bagiannya satu per satu" in prompt
+    assert "jangan memilih tanpa verifikasi" in prompt
+    assert captured["body"]["max_tokens"] == 512
     assert captured["body"]["reasoning_effort"] == "low"
 
 
@@ -573,6 +576,8 @@ def test_day_then_compact_time_range_follow_up_preserves_date_and_finds_rooms(
     monkeypatch, client, auth_headers, student, admin, room_payload
 ):
     monkeypatch.setattr("ruangkampus.routers.discovery.campus_today", lambda: date(2026, 11, 27))
+    monkeypatch.setattr("ruangkampus.services.availability.campus_today", lambda: date(2026, 11, 27))
+    monkeypatch.setattr("ruangkampus.services.availability.ensure_future_campus_time", lambda *_: True)
 
     room_request = {
         **room_payload,
@@ -633,8 +638,6 @@ def test_day_then_compact_time_range_follow_up_preserves_date_and_finds_rooms(
     assert data["requires_clarification"] is False
     assert room["id"] in {item["id"] for item in data["rooms"]}
     assert data["engine"] == "RULE_BASED"
-
-
 def test_student_context_intro_is_acknowledged_without_sending_personal_details_to_ai(
     monkeypatch, client, auth_headers, student
 ):
@@ -691,3 +694,27 @@ def test_active_room_status_follow_up_asks_for_the_actual_schedule(
     assert "status aktif" in data["message"].lower()
     assert "tanggal dan rentang jam" in data["message"].lower()
     assert data["follow_up_questions"][0] == data["clarification_message"]
+
+
+def test_unavailable_personal_and_academic_questions_never_reach_ai_provider(
+    monkeypatch, client, auth_headers, student
+):
+    def fail_post(*args, **kwargs):
+        raise AssertionError("questions without accessible facts must use the grounded fallback")
+
+    monkeypatch.setattr(httpx, "post", fail_post)
+    monkeypatch.setattr("ruangkampus.routers.discovery.get_settings", configured_settings)
+    for message in (
+        "Saya mendapat jadwal ujian Senin, Selasa, dan Rabu. Kapan sebenarnya?",
+        "Apa isi pesan WhatsApp dosen saya yang belum saya kirim?",
+        "Berapa IPK saya kalau saya belum memberi data nilai?",
+        "Berapa mahasiswa yang ada di toilet kampus saat ini?",
+        "Siapa mahasiswa yang sedang berbohong kepada saya hari ini?",
+    ):
+        response = client.post("/api/v1/assistant/chat", json={"message": message}, headers=auth_headers())
+        assert response.status_code == 200, response.text
+        data = response.json()["data"]
+        assert data["engine"] == "RULE_BASED"
+        assert data["message"].strip()
+
+

@@ -120,7 +120,7 @@ def test_rukka_handles_smalltalk_with_short_whatsapp_style_reply(monkeypatch):
     assert request["max_tokens"] == 120
     assert len(request["messages"][0]["content"]) > 0
     assert "RUKKA AI" in request["messages"][0]["content"]
-    assert "jangan memaksakan" in request["messages"][0]["content"]
+    assert "WhatsApp" in request["messages"][0]["content"]
 
 
 def test_rukka_never_sends_private_reservation_intents_to_provider(monkeypatch):
@@ -212,7 +212,7 @@ def test_openrouter_key_activates_default_model_and_authenticates_real_request_s
     assert captured["headers"]["X-OpenRouter-Title"] == "RuangKampus - RUKKA AI"
     assert captured["headers"]["HTTP-Referer"] == settings.public_app_url
     assert captured["body"]["model"] == "google/gemma-4-26b-a4b-it:free"
-    assert captured["body"]["max_tokens"] == 768
+    assert captured["body"]["max_tokens"] == 512
     assert captured["body"]["reasoning_effort"] == "low"
     assert "response_format" not in captured["body"]
 
@@ -237,7 +237,7 @@ def test_rukka_provider_timeout_has_safe_floor_for_slow_free_models(monkeypatch)
     )
 
     assert answer == "Kita bisa membahas masalah ini dari beberapa sudut pandang."
-    assert captured["timeout"] == 30.0
+    assert captured["timeout"] == 3.0
 
 
 
@@ -365,9 +365,74 @@ def test_general_reasoning_uses_larger_budget_and_low_reasoning_effort(monkeypat
     )
 
     assert answer is not None
-    assert captured["body"]["max_tokens"] == 768
+    assert captured["body"]["max_tokens"] == 512
     assert captured["body"]["reasoning_effort"] == "low"
     assert "response_format" not in captured["body"]
+
+
+def test_provider_context_is_limited_to_recent_short_turns(monkeypatch):
+    captured = {}
+
+    def fake_post(url, **kwargs):
+        captured["body"] = kwargs["json"]
+        return FakeResponse(provider_response(json.dumps({
+            "message": "I can compare those options using the facts you shared."
+        })))
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    context = [
+        {"role": "user", "content": f"OLD-{index}-" + ("x" * 500)}
+        for index in range(6)
+    ]
+    answer = generate_grounded_assistant_message(
+        message="Please compare the options I described.",
+        intent="OUT_OF_SCOPE",
+        deterministic_message="I can compare the options.",
+        filters={}, rooms=[], alternative_slots=[], follow_up_questions=[],
+        availability_checked=False, settings=configured_settings(), context_messages=context,
+    )
+
+    assert answer is not None
+    sent_context = captured["body"]["messages"][1]["content"]
+    assert "OLD-0-" not in sent_context and "OLD-1-" not in sent_context
+    assert all(f"OLD-{index}-" in sent_context for index in range(2, 6))
+    history = sent_context.split("RIWAYAT PERCAKAPAN SEBELUMNYA", 1)[1].split(
+        "PESAN TERBARU DAN FAKTA BACKEND:", 1
+    )[0]
+    history_lines = [line for line in history.splitlines() if line.startswith("[")]
+    assert sum(map(len, history_lines)) <= 1200
+
+
+def test_provider_response_with_excessive_repetition_is_rejected(monkeypatch):
+    def fake_post(url, **kwargs):
+        return FakeResponse(provider_response(json.dumps({"message": "room " * 145})))
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    answer = generate_grounded_assistant_message(
+        message="Please answer briefly.", intent="OUT_OF_SCOPE",
+        deterministic_message="I can help.", filters={}, rooms=[], alternative_slots=[],
+        follow_up_questions=[], availability_checked=False, settings=configured_settings(),
+    )
+    assert answer is None
+
+
+def test_per_user_provider_quota_prevents_ai_request(monkeypatch):
+    monkeypatch.setattr(
+        "ruangkampus.services.assistant_ai_response.check_assistant_ai_user_limit",
+        lambda user_id: False,
+    )
+
+    def fail_post(*args, **kwargs):
+        raise AssertionError("provider quota should stop the network request")
+
+    monkeypatch.setattr(httpx, "post", fail_post)
+    answer = generate_grounded_assistant_message(
+        message="Help me think through a study room layout.", intent="OUT_OF_SCOPE",
+        deterministic_message="I can help.", filters={}, rooms=[], alternative_slots=[],
+        follow_up_questions=[], availability_checked=False,
+        settings=configured_settings(), user_id="quota-test-user",
+    )
+    assert answer is None
 
 
 def test_room_search_keeps_strict_json_output_and_small_budget(monkeypatch):
@@ -458,14 +523,43 @@ def test_rukka_uses_casual_student_friendly_dynamic_response_style(monkeypatch):
 
     assert answer is not None
     system_prompt = captured["body"]["messages"][0]["content"]
-    assert "Ikuti tingkat formalitas pengguna" in system_prompt
-    assert "gunakan nada hangat, jelas, dan wajar" in system_prompt
-    assert "jangan memaksakan gue/lu" in system_prompt
-    assert "Jawab inti terlebih dahulu" in system_prompt
-    assert "Gunakan language_hints hanya untuk memahami pesan" in system_prompt
-    assert "Jangan pernah mengklaim reservasi dibuat" in system_prompt
-    assert "Lengkapi kartu hasil" in system_prompt
+    assert "teman kampus RuangKampus yang asik" in system_prompt
+    assert "untuk Bahasa Indonesia gunakan gue/lu secara natural" in system_prompt
+    assert "untuk English gunakan English yang jelas" in system_prompt
+    assert "Target maksimal 80 kata" in system_prompt
+    assert "maksimal 3 bullet" in system_prompt
+    assert "Pertanyaan sederhana cukup 1-2 kalimat" in system_prompt
+    assert "Jangan membuat esai" in system_prompt
+    assert "bullet '•'" in system_prompt
+    assert "Maksimal satu emoji" in system_prompt
+    assert "dataset slang Bahasa Indonesia RuangKampus" in system_prompt
+    assert "jangan memamerkan isi leksikon" in system_prompt
+    assert "kartu hasil ruangan" in system_prompt
     assert "verified_backend_facts" in system_prompt
+
+
+def test_rukka_prompt_matches_english_user_language(monkeypatch):
+    captured = {}
+
+    def fake_post(url, **kwargs):
+        captured["body"] = kwargs["json"]
+        return FakeResponse(provider_response(
+            "You can compare the two options by checking access, capacity, and the time each group needs."
+        ))
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    answer = generate_grounded_assistant_message(
+        message="How can I compare two room options for a student club?",
+        intent="OUT_OF_SCOPE",
+        deterministic_message="I can help think it through.",
+        filters={}, rooms=[], alternative_slots=[], follow_up_questions=[],
+        availability_checked=False, settings=configured_settings(),
+    )
+
+    assert answer.startswith("You can compare")
+    system_prompt = captured["body"]["messages"][0]["content"]
+    assert "untuk English gunakan English yang jelas" in system_prompt
+    assert "tanpa slang Indonesia" in system_prompt
 
 
 def test_rukka_preserves_paragraph_and_bullet_structure(monkeypatch):
@@ -527,6 +621,8 @@ def test_slang_dataset_hints_are_used_to_understand_not_explained_to_students(mo
     }
     assert {"wkwk", "gaskeun", "mager"}.issubset(hinted_words)
     system_prompt = captured["body"]["messages"][0]["content"]
-    assert "Gunakan language_hints hanya untuk memahami pesan" in system_prompt
+    assert "gunakan hanya untuk memahami slang" in system_prompt
+    assert "jangan memamerkan isi leksikon" in system_prompt
+    assert "Target maksimal 80 kata" in system_prompt
     assert "gaskeun" not in answer.lower()
     assert "mager" not in answer.lower()
