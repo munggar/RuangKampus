@@ -245,7 +245,7 @@ const pairs: Array<[string, string]> = [
   ["Indonesia", "Indonesian"],
   ["Inggris", "English"],
   ["Pilih bahasa", "Choose language"],
-  ["Find the Room. Book the Space.", "Find the Room. Book the Space."],
+  ["FIND YOUR SPACE AND MAKES YOUR IDEAS HAPPEN", "FIND YOUR SPACE AND MAKES YOUR IDEAS HAPPEN"],
 ];
 
 
@@ -692,7 +692,7 @@ pairs.push(
   ["Cek ketersediaan ruangan", "Check room availability"],
   ["Rekomendasi jadwal alternatif", "Alternative schedule suggestions"],
   ["Informasi lokasi dan fasilitas dari inventaris kampus", "Location and facility information from the campus inventory"],
-  ["RuangKampus — Find the Room. Book the Space.", "RuangKampus — Find the Room. Book the Space."],
+  ["RuangKampus — FIND YOUR SPACE AND MAKES YOUR IDEAS HAPPEN", "RuangKampus — FIND YOUR SPACE AND MAKES YOUR IDEAS HAPPEN"],
 );
 const idToEn = new Map<string, string>();
 const enToId = new Map<string, string>();
