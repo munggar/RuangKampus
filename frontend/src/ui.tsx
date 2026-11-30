@@ -15,9 +15,9 @@ export function cleanLocationLabel(value?: string | null): string | null {
 
 export function BrandLogo({ variant = "navigation" }: { variant?: "navigation" | "auth" | "loading" }) {
   return (
-    <span className={"brand-lockup brand-lockup--" + variant} aria-label="RuangKampus — Find the Room. Book the Space.">
+    <span className={"brand-lockup brand-lockup--" + variant} aria-label="RuangKampus — FIND YOUR SPACE AND MAKES YOUR IDEAS HAPPEN">
       <img className="brand-lockup__mark" src="/brand/favicon/favicon-128x128.png" alt="" aria-hidden="true" />
-      <span className="brand-lockup__words"><b>RuangKampus</b><small>Find the Room. Book the Space.</small></span>
+      <span className="brand-lockup__words"><b>RuangKampus</b><small>FIND YOUR SPACE AND MAKES YOUR IDEAS HAPPEN</small></span>
     </span>
   );
 }

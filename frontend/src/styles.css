@@ -2076,7 +2076,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .brand-lockup__words small {
   margin-top: 3px;
   color: var(--brand-primary);
-  font-size: 8px;
+  font-size: 7px;
   font-style: italic;
   font-weight: 700;
   letter-spacing: -.01em;
@@ -2186,7 +2186,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .language-switch button { min-width: 36px; padding-inline: 6px; }
   .brand-lockup--navigation .brand-lockup__mark { width: 34px; height: 34px; flex-basis: 34px; }
   .brand-lockup--navigation .brand-lockup__words b { font-size: 14px; }
-  .brand-lockup--navigation .brand-lockup__words small { font-size: 7px; }
+  .brand-lockup--navigation .brand-lockup__words small { font-size: 6px; }
   .room-selection-toolbar__bulk-row { align-items: stretch; flex-direction: column; }
   .room-selection-toolbar__danger { width: 100%; justify-content: space-between; }
   .room-selection-toolbar__actions { width: 100%; align-items: stretch; flex-direction: column; }
@@ -2251,7 +2251,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
     flex-basis: 34px;
   }
   .mobile-brand .brand-lockup__words b { font-size: 14px; }
-  .mobile-brand .brand-lockup__words small { font-size: 7px; }
+  .mobile-brand .brand-lockup__words small { font-size: 6px; }
 }
 
 @media (hover: hover) and (pointer: fine) {

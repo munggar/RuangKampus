@@ -14,7 +14,7 @@ function BrandHero() {
     </div>
     <div className="auth-hero__text">
       <p className="eyebrow">CAMPUS FACILITY RESERVATIONS</p>
-      <h1>Make room for great ideas.</h1>
+      <h1>FIND YOUR SPACE AND MAKES YOUR IDEAS HAPPEN</h1>
       <p>Temukan ruang kampus yang sesuai dan ajukan reservasi dalam satu tempat.</p>
     </div>
     <small className="auth-hero__copyright">© {new Date().getFullYear()} RuangKampus</small>
