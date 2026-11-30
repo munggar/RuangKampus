@@ -381,7 +381,7 @@ export function RoomAssistantPage() {
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
     const text = message.trim();
-    if (text.length < 3 || loading) return;
+    if (!text || loading) return;
     setError("");
     // Always keep the latest reply in view after a new message is submitted.
     shouldFollowConversation.current = true;
@@ -517,11 +517,11 @@ export function RoomAssistantPage() {
       <form className="assistant-compose" onSubmit={sendMessage}>
         <label className="sr-only" htmlFor="assistant-message">Tulis pertanyaan</label>
         <textarea id="assistant-message" ref={composerRef} value={message} onChange={(e) => setMessage(e.target.value)} rows={2}
-          maxLength={1000} minLength={3} placeholder="Tulis pesan ke RUKKA AI…" required disabled={loading} aria-describedby="assistant-compose-hint" />
-        <small id="assistant-compose-hint" className="assistant-compose__hint">{message.length}/1000 · Pertanyaan minimal 3 karakter</small>
-        <Button type="submit" disabled={loading || message.trim().length < 3} title="Kirim pertanyaan" aria-busy={loading}><Send size={17} />{loading ? "Memproses…" : "Kirim"}</Button>
+          maxLength={1000} minLength={1} placeholder="Tulis pesan ke RUKKA AI…" required disabled={loading} aria-describedby="assistant-compose-hint" />
+        <small id="assistant-compose-hint" className="assistant-compose__hint">{message.length}/1000 · Maks. 1000 karakter</small>
+        <Button type="submit" disabled={loading || !message.trim()} title="Kirim pertanyaan" aria-busy={loading}><Send size={17} />{loading ? "Memproses…" : "Kirim"}</Button>
       </form>
     </section>
-    <Notice tone="info">RUKKA dapat membantu diskusi umum sekaligus urusan ruangan. Jadwal dan fakta kampus tetap harus bersumber dari data terverifikasi, sedangkan pengajuan reservasi dilakukan lewat fitur Reservasi. Saat AI aktif, maksimal sepuluh pesan terakhir dari tab ini dapat dikirim ke penyedia AI sebagai konteks; backend tidak menyimpan isi chat mentah, hanya filter pencarian dan ID kandidat terverifikasi sementara maksimal 30 menit. Mode AI mengikuti konfigurasi backend dan tidak bisa diaktifkan lewat chat. Feedback hanya menyimpan penilaian dan kategori alasan.</Notice>
+    <Notice tone="info">RUKKA dapat membantu diskusi umum sekaligus urusan ruangan. Jadwal dan fakta kampus tetap harus bersumber dari data terverifikasi, sedangkan pengajuan reservasi dilakukan lewat fitur Reservasi. Saat AI aktif, maksimal empat pesan terakhir dari tab ini (maksimal 300 karakter per pesan) dapat dikirim ke penyedia AI sebagai konteks; backend tidak menyimpan isi chat mentah, hanya filter pencarian dan ID kandidat terverifikasi sementara maksimal 30 menit. Mode AI mengikuti konfigurasi backend dan tidak bisa diaktifkan lewat chat. Feedback hanya menyimpan penilaian dan kategori alasan.</Notice>
   </div>;
 }

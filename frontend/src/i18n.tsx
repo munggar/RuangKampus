@@ -225,6 +225,8 @@ const pairs: Array<[string, string]> = [
   ["Cek ruang kosong besok 10.00–12.00", "Check room availability tomorrow, 10:00–12:00"],
   ["Ada ruang dengan Wi-Fi?", "Are there rooms with Wi-Fi?"],
   ["Tulis pesan ke RUKKA AI…", "Message RUKKA AI…"],
+  ["Maks. 1000 karakter", "Max. 1,000 characters"],
+  ["RUKKA dapat membantu diskusi umum sekaligus urusan ruangan. Jadwal dan fakta kampus tetap harus bersumber dari data terverifikasi, sedangkan pengajuan reservasi dilakukan lewat fitur Reservasi. Saat AI aktif, maksimal empat pesan terakhir dari tab ini (maksimal 300 karakter per pesan) dapat dikirim ke penyedia AI sebagai konteks; backend tidak menyimpan isi chat mentah, hanya filter pencarian dan ID kandidat terverifikasi sementara maksimal 30 menit. Mode AI mengikuti konfigurasi backend dan tidak bisa diaktifkan lewat chat. Feedback hanya menyimpan penilaian dan kategori alasan.", "RUKKA can help with general discussion and campus rooms. Schedules and campus facts must come from verified data, while reservation requests are submitted through the Reservations feature. When AI is active, up to the last four messages from this tab (up to 300 characters each) may be sent to the AI provider as context; the backend does not store raw chat text, only search filters and verified candidate IDs temporarily for up to 30 minutes. AI mode follows backend settings and cannot be enabled through chat. Feedback stores only a rating and reason category."],
   ["Kirim", "Send"],
   ["Jawaban ini membantu?", "Was this answer helpful?"],
   ["Mode standar", "Standard mode"],

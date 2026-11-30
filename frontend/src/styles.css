@@ -379,13 +379,20 @@ h1,h2,h3 { line-height: 1.2; letter-spacing: -.025em; }
 .modal-close:hover { background: var(--surface-muted); }
 .modal-card__body { display: flex; flex-direction: column; gap: 14px; }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.loading-screen { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; color: var(--text-brand-identity-secondary); background: var(--surface-brand-identity); font-size: 12px; text-align: center; }
-.spinner { width: 27px; height: 27px; border: 3px solid var(--border-brand-identity); border-top-color: var(--brand-primary-solid); border-radius: 50%; animation: spin var(--motion-loading) linear infinite; }
-.loading-screen--branded { gap: 15px; }
-.loading-screen__brand { width: min(320px, 84vw); padding: 0; border: 0; border-radius: 0; background: transparent; }
+.loading-screen { display: grid; min-height: 100vh; min-height: 100svh; min-height: 100dvh; place-items: center; padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); color: var(--text-brand-identity-secondary); background: var(--surface-brand-identity); font-size: 12px; text-align: center; }
+.spinner { width: 27px; height: 27px; border: 3px solid var(--border-brand-identity); border-top-color: var(--brand-primary-solid); border-radius: 50%; animation: spin 1s linear infinite; }
+.loading-screen--branded { --loading-card: var(--surface-card); }
+.loading-screen__content { display: flex; width: min(390px, 100%); flex-direction: column; align-items: center; gap: 14px; padding: clamp(22px, 6vw, 32px); border: 1px solid var(--border-default); border-radius: 22px; background: var(--loading-card); box-shadow: var(--shadow-card); }
+.loading-screen__brand { width: min(280px, 100%); padding: 0; border: 0; border-radius: 0; background: transparent; }
 .loading-screen__brand img { display: block; width: 100%; height: auto; max-width: 100%; object-fit: contain; }
 .loading-screen--branded strong { color: var(--text-brand-identity); font-size: 14px; }
 .loading-screen__message { color: var(--text-brand-identity-secondary); font-size: 11px; }
+@media (prefers-reduced-motion: reduce) {
+  .loading-screen, .loading-screen *, .loading-screen .spinner {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 .not-found { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: var(--surface-background); }
 .not-found > div { max-width: 450px; text-align: center; }
 .not-found h1 { font-size: 30px; }

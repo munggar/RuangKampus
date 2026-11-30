@@ -13,14 +13,16 @@ import {
 } from "./pages";
 
 function FullScreenLoading() {
-  return <main className="loading-screen loading-screen--branded" role="status" aria-live="polite">
-    <div className="loading-screen__brand"><BrandLogo variant="loading" /></div>
-    <span className="spinner" aria-hidden="true" />
-    <strong>Menyiapkan RuangKampus</strong>
-    <span className="loading-screen__message">Menghubungkan sesi dan memuat aplikasi…</span>
+  const english = document.documentElement.lang === "en";
+  return <main className="loading-screen loading-screen--branded" role="status" aria-live="polite" aria-busy="true" aria-atomic="true">
+    <div className="loading-screen__content">
+      <div className="loading-screen__brand"><BrandLogo variant="loading" /></div>
+      <span className="spinner" aria-hidden="true" />
+      <strong>{english ? "Getting RuangKampus ready" : "Menyiapkan RuangKampus"}</strong>
+      <span className="loading-screen__message">{english ? "Restoring your session and loading your workspace…" : "Menghubungkan sesi dan memuat aplikasi…"}</span>
+    </div>
   </main>;
 }
-
 function RequireRole({ role, children }: { role: "Student" | "Staff Sekretariat"; children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -40,7 +42,16 @@ function HomeRedirect() {
 export function App() {
   const { loading } = useAuth();
   useEffect(() => {
-    if (!loading) document.getElementById("boot-splash")?.remove();
+    if (loading) return;
+    const splash = document.getElementById("boot-splash");
+    if (!splash) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      splash.remove();
+      return;
+    }
+    splash.classList.add("is-leaving");
+    const timeout = window.setTimeout(() => splash.remove(), 180);
+    return () => window.clearTimeout(timeout);
   }, [loading]);
 
   if (loading) return <FullScreenLoading />;
