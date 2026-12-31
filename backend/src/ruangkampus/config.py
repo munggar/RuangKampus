@@ -46,6 +46,19 @@ class Settings(BaseSettings):
     openrouter_model: str | None = None
     assistant_ai_timeout_seconds: float = Field(default=30.0, gt=0, le=45)
 
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def normalize_postgres_driver(cls, value):
+        # Render supplies a standard PostgreSQL URL. This project installs psycopg v3,
+        # so explicitly select its SQLAlchemy dialect for both app and Alembic.
+        if isinstance(value, str):
+            value = value.strip()
+            if value.startswith("postgres://"):
+                return "postgresql+psycopg://" + value[len("postgres://"):]
+            if value.startswith("postgresql://"):
+                return "postgresql+psycopg://" + value[len("postgresql://"):]
+        return value
+
     @field_validator("email_backend", mode="before")
     @classmethod
     def normalize_email_backend(cls, value):
