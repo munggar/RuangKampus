@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -197,3 +197,30 @@ def ready():
         return JSONResponse(status_code=503, content=failure("Service is not ready"))
     finally:
         db.close()
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_frontend(full_path: str):
+    # Keep unknown API endpoints as JSON 404s instead of returning the SPA shell.
+    api_path = api.strip("/")
+    if full_path == api_path or full_path.startswith(api_path + "/"):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    static_dir = (Path(__file__).resolve().parents[3] / "static").resolve()
+    target = (static_dir / full_path).resolve()
+
+    # Prevent path traversal when serving built frontend files.
+    if target != static_dir and static_dir not in target.parents:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    if target.is_file():
+        return FileResponse(target)
+
+    # React Router owns extensionless application routes such as /login and /rooms.
+    if Path(full_path).suffix:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    index_file = static_dir / "index.html"
+    if not index_file.is_file():
+        raise HTTPException(status_code=503, detail="Frontend assets are unavailable")
+    return FileResponse(index_file)
