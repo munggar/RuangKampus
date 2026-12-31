@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: RuangKampus
+    runtime: docker
+    plan: free
+    region: virginia
+    repo: https://github.com/munggar/RuangKampus
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    healthCheckPath: /ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_NAME
+        value: RuangKampus
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ruangkampus-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://ruangkampus.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: EMAIL_BACKEND
+        value: disabled
+      - key: PUBLIC_APP_URL
+        value: https://ruangkampus.onrender.com
+      - key: PASSWORD_RESET_BASE_URL
+        value: https://ruangkampus.onrender.com/reset-password
+      - key: CAMPUS_TIMEZONE
+        value: Asia/Jakarta
+      - key: ROOM_MEDIA_DIR
+        value: /tmp/room-media
+
+databases:
+  - name: ruangkampus-db
+    plan: free
+    region: virginia
+    databaseName: ruangkampus_db
+    user: ruangkampus_db_user
+    postgresMajorVersion: "18"
